@@ -11,6 +11,8 @@ import {
   Loader2,
   ChevronDown,
   ChevronUp,
+  Check,
+  X,
 } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
 import { trackMetaConversion } from "@/lib/meta-tracker";
@@ -290,34 +292,50 @@ export function MobileHeroSearch({
             {t("hero.jobLabel")}
           </label>
           <div className="relative w-full z-20" ref={jobDropdownRef}>
-            <Briefcase className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4.5 w-4.5 text-primary/80 pointer-events-none" />
-            <input
+            <Briefcase className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4.5 w-4.5 text-primary/80 pointer-events-none z-10" />
+
+            {/* Dropdown Selector Button (Normal Mobile Dropdown) */}
+            <button
               id="job-input-mobile"
-              type="text"
-              value={jobQuery}
-              onChange={(e) => {
-                setJobQuery(e.target.value);
+              type="button"
+              onPointerDown={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                if (typeof document !== "undefined" && document.activeElement instanceof HTMLElement) {
+                  document.activeElement.blur();
+                }
                 setShowLocationDropdown(false);
-                setShowJobDropdown(true);
+                setShowJobDropdown((prev) => !prev);
               }}
-              onFocus={() => {
-                setShowLocationDropdown(false);
-                setShowJobDropdown(true);
-              }}
-              placeholder=" "
-              className="w-full bg-white border border-gray-200/90 focus:border-primary/50 focus:ring-2 focus:ring-primary/20 rounded-xl pl-11 pr-12 py-3.5 text-sm font-semibold text-gray-900 outline-none transition-all shadow-sm"
-              autoComplete="off"
-            />
-            {!jobQuery && (
-              <span
-                className="absolute left-11 top-0 bottom-0 flex items-center text-sm text-gray-400 font-medium pointer-events-none transition-all duration-700 ease-in-out"
-                style={{ opacity: placeholderVisible ? 1 : 0, transform: `translateY(${placeholderVisible ? '0px' : '-6px'})` }}
-              >
-                {jobExamples[placeholderIndex]}
+              className="w-full bg-white border border-gray-200/90 focus:border-primary/50 focus:ring-2 focus:ring-primary/20 rounded-xl pl-11 pr-20 py-3.5 text-sm text-left transition-all shadow-sm flex items-center justify-between cursor-pointer"
+              aria-label="Select Service"
+              aria-expanded={showJobDropdown}
+              aria-haspopup="listbox"
+              aria-controls="mobile-job-dropdown-list"
+            >
+              <span className={jobQuery ? "font-bold text-gray-900 truncate" : "font-medium text-gray-400 truncate"}>
+                {jobQuery || t("hero.selectService")}
               </span>
+            </button>
+
+            {/* Clear Button if service is selected */}
+            {jobQuery && (
+              <button
+                type="button"
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setJobQuery("");
+                }}
+                className="absolute right-10 top-0 bottom-0 px-2 text-gray-400 hover:text-gray-600 active:text-primary transition-colors cursor-pointer flex items-center justify-center z-30"
+                aria-label="Clear Service Selection"
+                title="Clear"
+              >
+                <X className="h-4 w-4" />
+              </button>
             )}
 
-            {/* Dropdown toggle button */}
+            {/* Dropdown toggle chevron */}
             <button
               type="button"
               onPointerDown={(e) => {
@@ -329,81 +347,103 @@ export function MobileHeroSearch({
                 setShowLocationDropdown(false);
                 setShowJobDropdown((prev) => !prev);
               }}
-              className="absolute right-1 top-0 bottom-0 w-11 text-gray-400 hover:text-gray-600 active:text-primary transition-colors cursor-pointer flex items-center justify-center z-30"
+              className="absolute right-1 top-0 bottom-0 w-10 text-gray-400 hover:text-gray-600 active:text-primary transition-colors cursor-pointer flex items-center justify-center z-30"
               aria-label="Toggle Service List"
-              aria-expanded={showJobDropdown}
-              aria-haspopup="listbox"
-              aria-controls="mobile-job-dropdown-list"
             >
               {showJobDropdown ? (
-                <ChevronUp className="h-4.5 w-4.5" />
+                <ChevronUp className="h-4.5 w-4.5 text-primary" />
               ) : (
                 <ChevronDown className="h-4.5 w-4.5" />
               )}
             </button>
 
-            {/* Job Suggestions Dropdown */}
+            {/* Job Suggestions Dropdown (Shows all options always) */}
             {showJobDropdown && (
-              (() => {
-                const filtered = jobQuery.trim()
-                  ? categoriesList.filter(cat => t(`categories.${cat.id}`).toLowerCase().includes(jobQuery.toLowerCase()))
-                  : categoriesList;
-                if (filtered.length === 0) return null;
-                return (
-                  <div 
-                    id="mobile-job-dropdown-list"
-                    role="listbox"
-                    onPointerDown={(e) => e.stopPropagation()}
-                    className="absolute top-[105%] left-0 right-0 bg-slate-50/98 border border-primary/20 rounded-xl shadow-xl overflow-hidden max-h-52 overflow-y-auto z-50 mt-1 transition-opacity duration-150 ease-out motion-reduce:transition-none
-                    [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-slate-200/80 [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-slate-300">
-                    {filtered.map((category) => {
-                      const isAvailable = activeCategories.includes(category.id);
-                      if (isAvailable) {
-                        return (
-                          <button
-                            key={category.id}
-                            role="option"
-                            aria-selected={jobQuery.toLowerCase() === t(`categories.${category.id}`).toLowerCase()}
-                            type="button"
-                            onPointerDown={(e) => {
-                              e.preventDefault();
-                              e.stopPropagation();
-                              if (typeof document !== "undefined" && document.activeElement instanceof HTMLElement) {
-                                document.activeElement.blur();
-                              }
-                              setJobQuery(t(`categories.${category.id}`).split(" ")[0]);
-                              setShowJobDropdown(false);
-                            }}
-                            className="w-full text-left px-4 py-2.5 hover:bg-primary/10 transition-colors flex items-center justify-between border-b border-gray-100 last:border-b-0 cursor-pointer"
-                          >
-                            <div className="flex items-center gap-3">
-                              <span className="text-lg flex-shrink-0">{category.icon}</span>
-                              <span className="font-semibold text-gray-900 text-sm">{t(`categories.${category.id}`)}</span>
-                            </div>
-                            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.7)] flex-shrink-0 mr-1" title={language === "en" ? "Available" : "ലഭ്യമാണ്"} />
-                          </button>
-                        );
-                      }
-                      return (
-                        <div
-                          key={category.id}
-                          role="option"
-                          aria-disabled="true"
-                          className="w-full text-left px-4 py-2.5 flex items-center justify-between border-b border-zinc-100 last:border-b-0 bg-zinc-50/90 select-none cursor-not-allowed grayscale"
-                        >
-                          <div className="flex items-center gap-3">
-                            <span className="text-lg flex-shrink-0 grayscale opacity-60">{category.icon}</span>
-                            <span className="font-semibold text-zinc-500 text-sm">{t(`categories.${category.id}`)}</span>
-                          </div>
-                          <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-zinc-200/90 text-zinc-600">
-                            {language === "en" ? "Coming Soon" : "ഉടൻ വരും"}
+              <div 
+                id="mobile-job-dropdown-list"
+                role="listbox"
+                onPointerDown={(e) => e.stopPropagation()}
+                className="absolute top-[105%] left-0 right-0 bg-slate-50/98 border border-primary/20 rounded-xl shadow-xl overflow-hidden max-h-56 overflow-y-auto z-50 mt-1 transition-opacity duration-150 ease-out motion-reduce:transition-none
+                [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-slate-200/80 [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-slate-300"
+              >
+                {/* All Services Reset Option */}
+                <button
+                  role="option"
+                  aria-selected={!jobQuery}
+                  type="button"
+                  onPointerDown={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setJobQuery("");
+                    setShowJobDropdown(false);
+                  }}
+                  className={`w-full text-left px-4 py-2.5 hover:bg-primary/10 transition-colors flex items-center justify-between border-b border-gray-100 cursor-pointer ${
+                    !jobQuery ? "bg-primary/5 text-primary font-bold" : "text-gray-900 font-semibold"
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <span className="text-base flex-shrink-0">⚡</span>
+                    <span className="text-sm">{t("hero.allServices")}</span>
+                  </div>
+                  {!jobQuery && (
+                    <Check className="h-4 w-4 text-primary flex-shrink-0 mr-1" />
+                  )}
+                </button>
+
+                {categoriesList.map((category) => {
+                  const isAvailable = activeCategories.includes(category.id);
+                  const categoryLabel = t(`categories.${category.id}`).split(" ")[0];
+                  const isSelected = jobQuery.toLowerCase() === categoryLabel.toLowerCase() ||
+                                     jobQuery.toLowerCase() === t(`categories.${category.id}`).toLowerCase();
+
+                  if (isAvailable) {
+                    return (
+                      <button
+                        key={category.id}
+                        role="option"
+                        aria-selected={isSelected}
+                        type="button"
+                        onPointerDown={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          setJobQuery(categoryLabel);
+                          setShowJobDropdown(false);
+                        }}
+                        className={`w-full text-left px-4 py-2.5 hover:bg-primary/10 transition-colors flex items-center justify-between border-b border-gray-100 last:border-b-0 cursor-pointer ${
+                          isSelected ? "bg-primary/5" : ""
+                        }`}
+                      >
+                        <div className="flex items-center gap-3">
+                          <span className="text-lg flex-shrink-0">{category.icon}</span>
+                          <span className={`text-sm ${isSelected ? "font-bold text-primary" : "font-semibold text-gray-900"}`}>
+                            {t(`categories.${category.id}`)}
                           </span>
                         </div>
-                      );
-                    })}
-                  </div>
-                );
-              })()
+                        <div className="flex items-center gap-2">
+                          <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.7)] flex-shrink-0" title={language === "en" ? "Available" : "ലഭ്യമാണ്"} />
+                          {isSelected && <Check className="h-4 w-4 text-primary flex-shrink-0" />}
+                        </div>
+                      </button>
+                    );
+                  }
+                  return (
+                    <div
+                      key={category.id}
+                      role="option"
+                      aria-disabled="true"
+                      className="w-full text-left px-4 py-2.5 flex items-center justify-between border-b border-zinc-100 last:border-b-0 bg-zinc-50/90 select-none cursor-not-allowed grayscale"
+                    >
+                      <div className="flex items-center gap-3">
+                        <span className="text-lg flex-shrink-0 grayscale opacity-60">{category.icon}</span>
+                        <span className="font-semibold text-zinc-500 text-sm">{t(`categories.${category.id}`)}</span>
+                      </div>
+                      <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-zinc-200/90 text-zinc-600">
+                        {language === "en" ? "Coming Soon" : "ഉടൻ വരും"}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
             )}
           </div>
         </div>

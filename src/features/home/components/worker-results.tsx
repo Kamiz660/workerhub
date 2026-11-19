@@ -1,8 +1,8 @@
 "use client";
 
-import { Users, X, ChevronRight, Plus, Loader2 } from "lucide-react";
+import { Users, X, ChevronRight, Plus, Loader2, HelpCircle, ArrowUpRight } from "lucide-react";
 import { WorkerCard } from "@/components/workers/worker-card";
-import { EVENTS } from "@/lib/constants";
+import { EVENTS, GOOGLE_FORM_FEEDBACK_URL } from "@/lib/constants";
 import type { Worker } from "@/lib/types";
 import { useLanguage } from "@/context/language-context";
 
@@ -130,6 +130,28 @@ export function WorkerResults({
           </button>
         </div>
       )}
+
+      {/* Mobile-Only Feedback Card: "Something missing?" */}
+      <div className="sm:hidden mt-2 bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs text-center flex flex-col items-center">
+        <div className="w-10 h-10 rounded-full bg-slate-100 border border-slate-200/80 flex items-center justify-center text-primary mb-2.5 shadow-2xs">
+          <HelpCircle className="h-5 w-5" />
+        </div>
+        <h3 className="text-sm font-bold text-slate-900 tracking-tight">
+          {t("feedback.missingTitle")}
+        </h3>
+        <p className="text-xs text-slate-500 mt-1.5 leading-relaxed max-w-xs mx-auto">
+          {t("feedback.missingDesc")}
+        </p>
+        <a
+          href={GOOGLE_FORM_FEEDBACK_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-3.5 inline-flex items-center justify-center gap-1.5 bg-slate-900 hover:bg-slate-800 active:scale-95 text-white font-bold text-xs py-2.5 px-5 rounded-xl shadow-xs transition-all cursor-pointer"
+        >
+          <span>{t("feedback.missingAction")}</span>
+          <ArrowUpRight className="h-3.5 w-3.5 text-slate-300" />
+        </a>
+      </div>
     </section>
   );
 }

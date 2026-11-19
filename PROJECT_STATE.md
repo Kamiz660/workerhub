@@ -2,6 +2,12 @@
 
 ## Current Features
 
+- **Mobile-Only Dual Feedback Touchpoints**:
+  - **Touchpoint 1 (Platform & Community Feedback)**: Placed immediately beneath `MobileCtaBanner` on mobile (`src/features/home/components/cta-banner.tsx`). Clean interactive white capsule (`bg-white border border-slate-200/80 rounded-xl px-3.5 py-2.5 shadow-2xs`) displaying *"Have thoughts or ideas about WorkerHub? Share feedback"* with `MessageSquare` and `ArrowUpRight` icons. Opens `GOOGLE_FORM_FEEDBACK_URL` in a new tab (`target="_blank" rel="noopener noreferrer"`).
+  - **Touchpoint 2 (Unmet Demand / "Something Missing?")**: Placed directly after worker listings in `WorkerResults` (`src/features/home/components/worker-results.tsx`) on mobile (`sm:hidden`). Clean white card (`bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs`) with a soft slate circular emblem (`HelpCircle` icon), high-contrast heading (*"Something missing?"*), explanatory copy (*"Couldn't find the service you needed? Have an idea to make this directory better? We'd like to hear from you."*), and a grounded solid charcoal button (*"Share your feedback"*).
+  - **Zero Desktop Clutter**: Both touchpoints are strictly scoped to mobile viewports (`sm:hidden` / mobile-specific components), preserving desktop layout without alterations.
+  - **Centralized Form URL**: `GOOGLE_FORM_FEEDBACK_URL` centralized in `src/lib/constants.ts` for instant URL swapping.
+  - **Bilingual Localization**: English (`src/locales/en.ts`) and natural Malayalam (`src/locales/ml.ts`) translations integrated seamlessly with `useLanguage()`.
 - **Meta Pixel + Conversions API (CAPI) Tracking**:
   - **Deduplicated Dual-Channel Architecture**: Dispatches conversions to both browser Meta Pixel and server-side Conversions API (`/api/meta-capi`) sharing a single `event_id` (UUID) per user action for Meta deduplication.
   - **Tracked Conversion Events**:
@@ -43,6 +49,7 @@
   - **Report Profile Feature**: Interactive report dialog accessible via a subtle flag link on both desktop sidebar and mobile profile view.
   - **Native Calling & WhatsApp**: Direct `tel:` links opening native dialers, and WhatsApp buttons generating direct `https://wa.me/<digits>?text=...` URLs.
 - **Contact Modal Refinements**: Email option removed from quick contact modal; only active, entered phone/WhatsApp methods are shown without cluttering disabled states.
+- **Mobile Normal Service Dropdown**: Replaced the text-filtering autocomplete input with a standard mobile select/dropdown component (`button` trigger with chevron indicator and quick `X` clear). The dropdown always presents all available categories without filtering them down by the active selection, includes an "All Services" reset option, highlights the selected item with a checkmark, and prevents unnecessary virtual keyboard popups on mobile. Allows instantaneous 1-tap switching between trades (e.g. from Plumber to Electrician) without manually deleting text.
 - **Autofill Suggestions**: Search inputs for "Location" and "What do you need?" function as autocomplete fields. Suggestions appear only once the user begins typing (minimum 1 character) and hide the generic section headers.
 - **Location Check Validation**: Clicking a quick category icon button requires a selected location first. If empty, the interface highlights/toggles the location selector to guide the user.
 - **Mobile Redesign**: Optimized mobile UI with left-aligned header logo, avatar (User) icon on header for login, inline map illustration in the hero section, location selector capsule (rounded-xl, emerald-600 text) in the hero text area, single input card for job search.

@@ -54,6 +54,8 @@ export const en = {
     useCurrentLocation: "Use Current Location",
     searchBtn: "Search Workers",
     popularSearches: "Popular searches:",
+    allServices: "All Services",
+    selectService: "Select a service...",
     trustChips: {
       verified: "Verified Professionals",
       direct: "Direct WhatsApp/Call",
@@ -158,5 +160,12 @@ export const en = {
       duplicatePhone: "A worker with this phone number was already added recently. Please wait a few minutes before trying again.",
       generalError: "Failed to register. Please try again.",
     },
+  },
+  feedback: {
+    generalPrompt: "Have thoughts or ideas about WorkerHub?",
+    generalAction: "Share feedback",
+    missingTitle: "Something missing?",
+    missingDesc: "Couldn't find the service you needed? Have an idea to make this directory better? We'd like to hear from you.",
+    missingAction: "Share your feedback",
   },
 };

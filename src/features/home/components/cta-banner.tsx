@@ -1,7 +1,7 @@
 "use client";
 
-import { Plus, UserPlus, Users, ChevronRight, ArrowRight } from "lucide-react";
-import { EVENTS } from "@/lib/constants";
+import { Plus, UserPlus, Users, ChevronRight, ArrowRight, MessageSquare, ArrowUpRight } from "lucide-react";
+import { EVENTS, GOOGLE_FORM_FEEDBACK_URL } from "@/lib/constants";
 import { useLanguage } from "@/context/language-context";
 
 /**
@@ -45,6 +45,27 @@ export function MobileCtaBanner() {
           </div>
         </div>
       </div>
+
+      {/* Mobile Feedback Strip (Platform Suggestions) */}
+      <a
+        href={GOOGLE_FORM_FEEDBACK_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="mt-2.5 flex items-center justify-between bg-white border border-slate-200/80 rounded-xl px-3.5 py-2.5 shadow-2xs hover:border-primary/40 active:scale-[0.99] transition-all cursor-pointer group"
+      >
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="w-6 h-6 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+            <MessageSquare className="h-3.5 w-3.5" />
+          </div>
+          <span className="text-xs font-medium text-slate-600 truncate">
+            {t("feedback.generalPrompt")}
+          </span>
+        </div>
+        <span className="text-xs font-bold text-primary flex items-center gap-0.5 shrink-0 ml-2 group-hover:translate-x-0.5 transition-transform">
+          {t("feedback.generalAction")}
+          <ArrowUpRight className="h-3 w-3" />
+        </span>
+      </a>
     </div>
   );
 }
