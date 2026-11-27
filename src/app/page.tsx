@@ -187,12 +187,15 @@ export default function HomePage() {
               : "opacity-0 translate-y-3 scale-95"
           }`}
         >
-          <div className="bg-white/95 text-slate-800 text-[12px] font-semibold px-4 py-2 rounded-full shadow-[0_4px_20px_-4px_rgba(0,0,0,0.12)] border border-primary/20 backdrop-blur-md flex items-center gap-2 whitespace-nowrap">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.7)] animate-pulse" />
-            <span>
+          <div className="relative flex items-center gap-2.5 px-3 py-1.5 rounded-full bg-gradient-to-r from-blue-700 via-blue-600 to-indigo-700 text-white shadow-[0_8px_30px_rgba(29,78,216,0.45)] border border-white/25 backdrop-blur-md whitespace-nowrap">
+            <span className="inline-flex items-center gap-1.5 bg-white text-blue-700 text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full shadow-xs">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              {language === "en" ? "Live Pilot" : "ലൈവ് പൈലറ്റ്"}
+            </span>
+            <span className="text-[12px] font-semibold text-blue-50/95 tracking-tight pr-1">
               {language === "en"
-                ? "Live Pilot • Koothattukulam's New Local Directory"
-                : "ലൈവ് പൈലറ്റ് • കൂത്താട്ടുകുളത്തിന്റെ പുതിയ ലോക്കൽ ഡയറക്ടറി"}
+                ? "Koothattukulam's New Local Directory"
+                : "കൂത്താട്ടുകുളത്തിന്റെ പുതിയ ലോക്കൽ ഡയറക്ടറി"}
             </span>
           </div>
         </div>
