@@ -38,14 +38,14 @@ export default function HomePage() {
   const { language } = useLanguage();
   const { isLocating, getCurrentLocation } = useGeolocation();
 
-  // ─── Pilot Version Toast (Auto-dismisses after 2 seconds) ───
+  // ─── Pilot Version Toast (Auto-dismisses after 2.5 seconds) ───
   const [showPilotToast, setShowPilotToast] = useState(false);
   const [pilotToastMounted, setPilotToastMounted] = useState(true);
 
   useEffect(() => {
     const enterTimer = setTimeout(() => setShowPilotToast(true), 200);
-    const leaveTimer = setTimeout(() => setShowPilotToast(false), 2400);
-    const unmountTimer = setTimeout(() => setPilotToastMounted(false), 2900);
+    const leaveTimer = setTimeout(() => setShowPilotToast(false), 2700);
+    const unmountTimer = setTimeout(() => setPilotToastMounted(false), 3200);
     return () => {
       clearTimeout(enterTimer);
       clearTimeout(leaveTimer);
@@ -176,7 +176,7 @@ export default function HomePage() {
         </div>
       </div>
 
-      {/* Sleek Pilot Version Notification Pill (auto-fades after 2s) */}
+      {/* Sleek Pilot Version Notification Pill (auto-fades after 2.5s) */}
       {pilotToastMounted && (
         <div
           role="status"
@@ -187,12 +187,12 @@ export default function HomePage() {
               : "opacity-0 translate-y-3 scale-95"
           }`}
         >
-          <div className="bg-slate-900/90 text-white text-[12px] font-medium px-4 py-2 rounded-full shadow-lg border border-slate-700/60 backdrop-blur-md flex items-center gap-2 whitespace-nowrap">
-            <span className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse" />
+          <div className="bg-white/95 text-slate-800 text-[12px] font-semibold px-4 py-2 rounded-full shadow-[0_4px_20px_-4px_rgba(0,0,0,0.12)] border border-primary/20 backdrop-blur-md flex items-center gap-2 whitespace-nowrap">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.7)] animate-pulse" />
             <span>
               {language === "en"
-                ? "WorkerHub is currently in pilot version"
-                : "WorkerHub ഇപ്പോൾ പൈലറ്റ് പതിപ്പിലാണ്"}
+                ? "Live Pilot • Koothattukulam's New Local Directory"
+                : "ലൈവ് പൈലറ്റ് • കൂത്താട്ടുകുളത്തിന്റെ പുതിയ ലോക്കൽ ഡയറക്ടറി"}
             </span>
           </div>
         </div>
