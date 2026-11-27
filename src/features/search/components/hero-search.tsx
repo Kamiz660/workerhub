@@ -11,7 +11,6 @@ import {
   Loader2,
   ChevronDown,
   ChevronUp,
-  Check,
   X,
 } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
@@ -82,6 +81,7 @@ export function MobileHeroSearch({
   const { language, t } = useLanguage();
   const locationDropdownRef = useRef<HTMLDivElement>(null);
   const jobDropdownRef = useRef<HTMLDivElement>(null);
+  const lastDropdownClosedAt = useRef(0);
 
   const towns = language === "en" ? popularTownsEn : popularTownsMl;
   const locationExamples = language === "en" ? locationExamplesEn : locationExamplesMl;
@@ -92,6 +92,9 @@ export function MobileHeroSearch({
   // from toggle buttons prevents this handler from running on the same tap.
   useEffect(() => {
     function handleClickOutside(event: PointerEvent) {
+      if (typeof window !== "undefined" && window.matchMedia("(min-width: 640px)").matches) {
+        return;
+      }
       if (locationDropdownRef.current && !locationDropdownRef.current.contains(event.target as Node)) {
         setShowLocationDropdown(false);
       }
@@ -245,15 +248,17 @@ export function MobileHeroSearch({
                             role="option"
                             aria-selected={locationQuery.toLowerCase() === town.toLowerCase()}
                             type="button"
-                            onPointerDown={(e) => {
+                            onClick={(e) => {
                               e.preventDefault();
                               e.stopPropagation();
+                              lastDropdownClosedAt.current = Date.now();
                               if (typeof document !== "undefined" && document.activeElement instanceof HTMLElement) {
                                 document.activeElement.blur();
                               }
                               setLocationQuery(town);
                               setShowLocationDropdown(false);
                             }}
+                            onPointerDown={(e) => e.stopPropagation()}
                             className="w-full text-left px-4 py-2.5 hover:bg-primary/10 transition-colors text-xs font-bold text-gray-900 border-b border-gray-100 last:border-b-0 flex items-center justify-between cursor-pointer"
                           >
                             <span className="flex items-center gap-2">
@@ -313,7 +318,7 @@ export function MobileHeroSearch({
               aria-haspopup="listbox"
               aria-controls="mobile-job-dropdown-list"
             >
-              <span className={jobQuery ? "font-bold text-gray-900 truncate" : "font-medium text-gray-400 truncate"}>
+              <span className={jobQuery ? "font-semibold text-gray-900 truncate" : "font-medium text-gray-400 truncate"}>
                 {jobQuery || t("hero.selectService")}
               </span>
             </button>
@@ -366,30 +371,6 @@ export function MobileHeroSearch({
                 className="absolute top-[105%] left-0 right-0 bg-slate-50/98 border border-primary/20 rounded-xl shadow-xl overflow-hidden max-h-56 overflow-y-auto z-50 mt-1 transition-opacity duration-150 ease-out motion-reduce:transition-none
                 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-slate-200/80 [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-slate-300"
               >
-                {/* All Services Reset Option */}
-                <button
-                  role="option"
-                  aria-selected={!jobQuery}
-                  type="button"
-                  onPointerDown={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    setJobQuery("");
-                    setShowJobDropdown(false);
-                  }}
-                  className={`w-full text-left px-4 py-2.5 hover:bg-primary/10 transition-colors flex items-center justify-between border-b border-gray-100 cursor-pointer ${
-                    !jobQuery ? "bg-primary/5 text-primary font-bold" : "text-gray-900 font-semibold"
-                  }`}
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="text-base flex-shrink-0">⚡</span>
-                    <span className="text-sm">{t("hero.allServices")}</span>
-                  </div>
-                  {!jobQuery && (
-                    <Check className="h-4 w-4 text-primary flex-shrink-0 mr-1" />
-                  )}
-                </button>
-
                 {categoriesList.map((category) => {
                   const isAvailable = activeCategories.includes(category.id);
                   const categoryLabel = t(`categories.${category.id}`).split(" ")[0];
@@ -403,25 +384,26 @@ export function MobileHeroSearch({
                         role="option"
                         aria-selected={isSelected}
                         type="button"
-                        onPointerDown={(e) => {
+                        onClick={(e) => {
                           e.preventDefault();
                           e.stopPropagation();
+                          lastDropdownClosedAt.current = Date.now();
                           setJobQuery(categoryLabel);
                           setShowJobDropdown(false);
                         }}
+                        onPointerDown={(e) => e.stopPropagation()}
                         className={`w-full text-left px-4 py-2.5 hover:bg-primary/10 transition-colors flex items-center justify-between border-b border-gray-100 last:border-b-0 cursor-pointer ${
                           isSelected ? "bg-primary/5" : ""
                         }`}
                       >
                         <div className="flex items-center gap-3">
                           <span className="text-lg flex-shrink-0">{category.icon}</span>
-                          <span className={`text-sm ${isSelected ? "font-bold text-primary" : "font-semibold text-gray-900"}`}>
+                          <span className={`text-sm ${isSelected ? "font-semibold text-primary" : "font-semibold text-gray-900"}`}>
                             {t(`categories.${category.id}`)}
                           </span>
                         </div>
                         <div className="flex items-center gap-2">
                           <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.7)] flex-shrink-0" title={language === "en" ? "Available" : "ലഭ്യമാണ്"} />
-                          {isSelected && <Check className="h-4 w-4 text-primary flex-shrink-0" />}
                         </div>
                       </button>
                     );
@@ -450,6 +432,9 @@ export function MobileHeroSearch({
 
         <button
           onClick={() => {
+            if (Date.now() - lastDropdownClosedAt.current < 450) {
+              return;
+            }
             onScrollToResults();
             const query = jobQuery.trim() || locationQuery.trim();
             if (query) {
@@ -487,6 +472,7 @@ export function DesktopHeroSearch({
   const { language, t } = useLanguage();
   const locationDropdownRef = useRef<HTMLDivElement>(null);
   const jobDropdownRef = useRef<HTMLDivElement>(null);
+  const lastDropdownClosedAt = useRef(0);
 
   const towns = language === "en" ? popularTownsEn : popularTownsMl;
   const locationExamples = language === "en" ? locationExamplesEn : locationExamplesMl;
@@ -498,6 +484,9 @@ export function DesktopHeroSearch({
   // from toggle buttons prevents this handler from running on the same tap.
   useEffect(() => {
     function handleClickOutside(event: PointerEvent) {
+      if (typeof window !== "undefined" && window.matchMedia("(max-width: 639px)").matches) {
+        return;
+      }
       if (locationDropdownRef.current && !locationDropdownRef.current.contains(event.target as Node)) {
         setShowLocationDropdown(false);
       }

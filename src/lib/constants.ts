@@ -8,7 +8,6 @@ export const EVENTS = {
 } as const;
 
 /**
- * Placeholder Google Form URL for mobile feedback touchpoints.
- * Replace with production Google Form URL when ready.
+ * Google Form URL for mobile feedback touchpoints.
  */
-export const GOOGLE_FORM_FEEDBACK_URL = "https://forms.gle/PLACEHOLDER_FEEDBACK";
+export const GOOGLE_FORM_FEEDBACK_URL = "https://forms.gle/nRf2zJcHXJi2dejn6";

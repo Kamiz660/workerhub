@@ -5,6 +5,7 @@ import { searchWorkers } from "@/services/workers";
 import { useGeolocation } from "@/hooks/use-geolocation";
 import { EVENTS } from "@/lib/constants";
 import { trackMetaConversion } from "@/lib/meta-tracker";
+import { useLanguage } from "@/context/language-context";
 import type { Worker } from "@/lib/types";
 import { X } from "lucide-react";
 
@@ -34,7 +35,23 @@ export default function HomePage() {
   const [placeholderVisible, setPlaceholderVisible] = useState(true);
 
   // ─── Hooks ───
+  const { language } = useLanguage();
   const { isLocating, getCurrentLocation } = useGeolocation();
+
+  // ─── Pilot Version Toast (Auto-dismisses after 2 seconds) ───
+  const [showPilotToast, setShowPilotToast] = useState(false);
+  const [pilotToastMounted, setPilotToastMounted] = useState(true);
+
+  useEffect(() => {
+    const enterTimer = setTimeout(() => setShowPilotToast(true), 200);
+    const leaveTimer = setTimeout(() => setShowPilotToast(false), 2400);
+    const unmountTimer = setTimeout(() => setPilotToastMounted(false), 2900);
+    return () => {
+      clearTimeout(enterTimer);
+      clearTimeout(leaveTimer);
+      clearTimeout(unmountTimer);
+    };
+  }, []);
 
   // ─── Fetch workers from Supabase ───
   const fetchWorkers = useCallback(async () => {
@@ -112,7 +129,6 @@ export default function HomePage() {
 
   const handleCategorySelect = (label: string) => {
     setJobQuery(label);
-    scrollToResults();
     if (label.trim()) {
       trackMetaConversion("Search", { search_string: label.trim() });
     }
@@ -159,6 +175,28 @@ export default function HomePage() {
           />
         </div>
       </div>
+
+      {/* Sleek Pilot Version Notification Pill (auto-fades after 2s) */}
+      {pilotToastMounted && (
+        <div
+          role="status"
+          aria-live="polite"
+          className={`fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none transition-all duration-500 ease-out ${
+            showPilotToast
+              ? "opacity-100 translate-y-0 scale-100"
+              : "opacity-0 translate-y-3 scale-95"
+          }`}
+        >
+          <div className="bg-slate-900/90 text-white text-[12px] font-medium px-4 py-2 rounded-full shadow-lg border border-slate-700/60 backdrop-blur-md flex items-center gap-2 whitespace-nowrap">
+            <span className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse" />
+            <span>
+              {language === "en"
+                ? "WorkerHub is currently in pilot version"
+                : "WorkerHub ഇപ്പോൾ പൈലറ്റ് പതിപ്പിലാണ്"}
+            </span>
+          </div>
+        </div>
+      )}
 
       {/* Offline toast */}
       {offline && (
