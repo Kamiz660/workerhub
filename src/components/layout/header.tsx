@@ -7,6 +7,7 @@ import { useLanguage } from "@/context/language-context";
 import { useAuth } from "@/context/auth-context";
 import { AuthDialog } from "@/components/shared/auth-dialog";
 import { shareWorkerHub } from "@/lib/share";
+import { EVENTS } from "@/lib/constants";
 
 export function Header() {
   const { language, setLanguage, t } = useLanguage();
@@ -41,7 +42,10 @@ export function Header() {
               href="/"
               onClick={() => {
                 if (typeof window !== "undefined") {
-                  window.scrollTo({ top: 0, behavior: "smooth" });
+                  window.dispatchEvent(new CustomEvent(EVENTS.RESET_HOME));
+                  if (window.location.pathname === "/") {
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }
                 }
               }}
               className="flex items-center gap-3.5 cursor-pointer"

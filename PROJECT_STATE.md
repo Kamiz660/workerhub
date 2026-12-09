@@ -22,8 +22,8 @@
   - Client-side SWR cache + local seed fallback for 6 verified Koothattukulam electricians and plumbers (`w25` through `w30`), with strict production failure handling in server-side SEO routes (`src/services/workers-server.ts`, 5,000ms timeout, throws in strict production mode when Supabase fails).
 - **Verified Live Service Providers in Koothattukulam (`src/data/workers.ts`)**:
   - `w25` Vishnu Sajeevan, `w26` Ken Mathew, `w27` Sajeev P K, `w28` Ashu, `w29` Aneesh Paulose, `w30` Abhilash (`rating: 0`, `reviewCount: 0`, real phone numbers and services).
-- **Worker Profile Page, Bilingual UI, & Onboarding Funnel**:
-  - `WorkerProfileClient`, 4-step `AddWorkerModal` with draft recovery, `AuthDialog`, and `LanguageProvider` (`EN / അ`).
+- **Worker Profile Page, Header Logo Reset, Bilingual UI, & Onboarding Funnel**:
+  - `WorkerProfileClient`, `#header-logo` `<Link href="/">` with `EVENTS.RESET_HOME` state/filter reset when already on `/`, 4-step `AddWorkerModal` with draft recovery, `AuthDialog`, and `LanguageProvider` (`EN / അ`).
 
 ## Customizations & Developer Tools
 

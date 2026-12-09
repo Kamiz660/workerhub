@@ -160,6 +160,18 @@ export function HomeClient({
     return () => window.removeEventListener(EVENTS.WORKER_ADDED, handler);
   }, [queryKey, locationQuery, jobQuery, syncWorkers]);
 
+  // ─── Listen for RESET_HOME when clicking the WorkerHub logo ───
+  useEffect(() => {
+    const handleResetHome = () => {
+      setLocationQuery("Koothattukulam");
+      setJobQuery("");
+      setShowLocationDropdown(false);
+      setShowJobDropdown(false);
+    };
+    window.addEventListener(EVENTS.RESET_HOME, handleResetHome);
+    return () => window.removeEventListener(EVENTS.RESET_HOME, handleResetHome);
+  }, []);
+
   // ─── Placeholder rotation effect ───
   useEffect(() => {
     const interval = setInterval(() => {
