@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import React, { Suspense, act } from "react";
-import { render, screen, waitFor } from "@testing-library/react";
+import React from "react";
+import { render, screen } from "@testing-library/react";
 import type { Worker } from "@/lib/types";
 
 // Mock worker service BEFORE importing components
@@ -75,7 +75,7 @@ vi.mock("@/context/auth-context", () => ({
 
 import { WorkerResults } from "@/features/home/components/worker-results";
 import { WorkerCard } from "@/components/workers/worker-card";
-import WorkerDetailPage from "@/app/workers/[id]/page";
+import { WorkerProfileClient } from "@/features/workers/components/worker-profile-client";
 import { workers as mockWorkersData } from "@/data/mock-workers";
 
 describe("Feature 004: Browse Workers", () => {
@@ -147,20 +147,29 @@ describe("Feature 004: Browse Workers", () => {
   });
 
   it("5. Worker profile page opens and renders details", async () => {
-    const paramsPromise = Promise.resolve({ id: "w1" });
+    const sampleWorker: Worker = {
+      id: "w1",
+      name: "Rajesh Kumar",
+      profession: "Master Electrician",
+      category: "electrician",
+      rating: 4.9,
+      reviewCount: 127,
+      location: "Koothattukulam",
+      experience: 12,
+      jobsCompleted: 340,
+      hourlyRate: 500,
+      bio: "Licensed electrician with over 12 years of experience.",
+      services: ["House Wiring", "Panel Upgrades"],
+      verified: true,
+      available: true,
+      phone: "+91 94970 12345",
+      email: "rajesh.k@email.com",
+      image: "",
+    };
 
-    await act(async () => {
-      render(
-        <Suspense fallback={<div>Loading profile...</div>}>
-          <WorkerDetailPage params={paramsPromise} />
-        </Suspense>
-      );
-    });
+    render(<WorkerProfileClient initialWorker={sampleWorker} initialReviews={[]} />);
 
-    await waitFor(() => {
-      expect(screen.getByText("Rajesh Kumar")).toBeInTheDocument();
-    });
-
+    expect(screen.getByText("Rajesh Kumar")).toBeInTheDocument();
     expect(screen.getByText("Electrician")).toBeInTheDocument();
     expect(screen.getByText("House Wiring")).toBeInTheDocument();
     expect(screen.getByText("Panel Upgrades")).toBeInTheDocument();

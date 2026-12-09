@@ -21,6 +21,7 @@ export interface Worker {
   hourlyRate: number | null;
   bio: string;
   services: string[];
+  languages?: string[];
   verified: boolean;
   available: boolean;
   phone: string;

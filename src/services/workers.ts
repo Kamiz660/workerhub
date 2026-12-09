@@ -72,12 +72,55 @@ function isTestWorker(worker: Worker): boolean {
   );
 }
 
-/** Synchronous local-first filter for instant search */
-function filterLocalWorkers(locationQuery: string, jobQuery: string): Worker[] {
+interface CacheEntry {
+  data: Worker[];
+  timestamp: number;
+}
+
+const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
+const SUPABASE_TIMEOUT_MS = 1500;
+
+// Caches only store data that was verified/merged with a successful Supabase response.
+// Failed or timed-out network calls must never mark local-only results as fresh cache.
+const searchCache = new Map<string, CacheEntry>();
+const locationPoolCache = new Map<string, CacheEntry>();
+let allWorkersCache: CacheEntry | null = null;
+
+// In-flight deduplication so identical concurrent calls share a single network request
+const inFlightSearches = new Map<string, Promise<Worker[]>>();
+let inFlightAllWorkers: Promise<Worker[]> | null = null;
+
+function isCacheFresh(entry: CacheEntry | null | undefined): entry is CacheEntry {
+  return Boolean(entry && Date.now() - entry.timestamp < CACHE_TTL_MS);
+}
+
+/** Clear all cached worker queries (e.g. after adding a new worker). */
+export function invalidateWorkerCache(): void {
+  searchCache.clear();
+  locationPoolCache.clear();
+  allWorkersCache = null;
+}
+
+/** Normalize and translate search inputs to canonical cache keys. */
+function normalizeSearchParams(locationQuery: string, jobQuery: string) {
+  const normalizedLocation = locationQuery.trim();
+  const normalizedJob = jobQuery.trim();
+  const mappedLocation = malayalamToEnglishMap[normalizedLocation] || normalizedLocation;
+  const mappedJob = malayalamToEnglishMap[normalizedJob] || normalizedJob;
+  const cacheKey = `${mappedLocation.toLowerCase()}::${mappedJob.toLowerCase()}`;
+  return { mappedLocation, mappedJob, cacheKey };
+}
+
+/** Filter any worker list by location and job query, excluding test records. */
+function filterWorkersList(
+  list: Worker[],
+  locationQuery: string,
+  jobQuery: string
+): Worker[] {
   const loc = locationQuery.toLowerCase().trim();
   const job = jobQuery.toLowerCase().trim();
 
-  return localSeedWorkers
+  return list
     .filter((w) => !isTestWorker(w))
     .filter((w) => {
       const matchLoc = !loc || w.location.toLowerCase().includes(loc);
@@ -92,38 +135,101 @@ function filterLocalWorkers(locationQuery: string, jobQuery: string): Worker[] {
     });
 }
 
-/** Get all workers (local-first with Supabase background merge). */
+/** Deduplicate and merge local and remote worker lists (remote takes precedence). */
+function mergeWorkers(localList: Worker[], remoteList: Worker[]): Worker[] {
+  const workerMap = new Map<string, Worker>();
+  for (const w of localList) {
+    if (!isTestWorker(w)) workerMap.set(w.id, w);
+  }
+  for (const w of remoteList) {
+    if (!isTestWorker(w)) workerMap.set(w.id, w);
+  }
+  return Array.from(workerMap.values()).sort(
+    (a, b) => (b.rating ?? 0) - (a.rating ?? 0)
+  );
+}
+
+/**
+ * Synchronously return the best immediately available workers (fresh Supabase-merged
+ * cache first, otherwise local seed matches) alongside freshness status.
+ */
+export function getImmediateSearchWorkers(
+  locationQuery: string,
+  jobQuery: string
+): { workers: Worker[]; isFresh: boolean } {
+  const { mappedLocation, mappedJob, cacheKey } = normalizeSearchParams(
+    locationQuery,
+    jobQuery
+  );
+
+  const exactCached = searchCache.get(cacheKey);
+  if (isCacheFresh(exactCached)) {
+    return { workers: exactCached.data, isFresh: true };
+  }
+
+  if (isCacheFresh(allWorkersCache)) {
+    return {
+      workers: filterWorkersList(allWorkersCache.data, mappedLocation, mappedJob),
+      isFresh: true,
+    };
+  }
+
+  const locKey = mappedLocation.toLowerCase();
+  const locPool = locationPoolCache.get(locKey);
+  if (isCacheFresh(locPool)) {
+    return {
+      workers: filterWorkersList(locPool.data, mappedLocation, mappedJob),
+      isFresh: true,
+    };
+  }
+
+  return {
+    workers: filterWorkersList(localSeedWorkers, mappedLocation, mappedJob),
+    isFresh: false,
+  };
+}
+
+/** Get all workers (cache-aware, deduplicated, local-first with Supabase merge). */
 export async function getWorkers(): Promise<Worker[]> {
   if (!USE_LOCAL_CACHE_FIRST) {
     const raw = await apiGetWorkers();
     return raw.filter((w) => !isTestWorker(w));
   }
 
-  try {
-    const remote = await withTimeout(apiGetWorkers(), 1500);
-    if (remote && remote.length > 0) {
-      const workerMap = new Map<string, Worker>();
-      for (const w of localSeedWorkers) {
-        if (!isTestWorker(w)) workerMap.set(w.id, w);
-      }
-      for (const w of remote) {
-        if (!isTestWorker(w)) workerMap.set(w.id, w);
-      }
-      return Array.from(workerMap.values()).sort(
-        (a, b) => (b.rating ?? 0) - (a.rating ?? 0)
-      );
-    }
-  } catch {
-    // Silently fallback to local seed data on Supabase timeout/error
+  if (isCacheFresh(allWorkersCache)) {
+    return allWorkersCache.data;
   }
 
-  return localSeedWorkers.filter((w) => !isTestWorker(w));
+  if (inFlightAllWorkers) {
+    return inFlightAllWorkers;
+  }
+
+  inFlightAllWorkers = (async () => {
+    try {
+      const remote = await withTimeout(apiGetWorkers(), SUPABASE_TIMEOUT_MS);
+      const merged = mergeWorkers(localSeedWorkers, remote ?? []);
+      allWorkersCache = { data: merged, timestamp: Date.now() };
+      return merged;
+    } catch {
+      // Silently fallback to local seed data on Supabase timeout/error without caching as fresh
+      return filterWorkersList(localSeedWorkers, "", "");
+    } finally {
+      inFlightAllWorkers = null;
+    }
+  })();
+
+  return inFlightAllWorkers;
 }
 
-/** Find a single worker by ID (instant local seed, Supabase only if no local match). */
+/** Find a single worker by ID (checks cached remote data + local seed, Supabase if needed). */
 export async function getWorkerById(
   id: string
 ): Promise<Worker | undefined> {
+  if (isCacheFresh(allWorkersCache)) {
+    const cachedMatch = allWorkersCache.data.find((w) => w.id === id);
+    if (cachedMatch && !isTestWorker(cachedMatch)) return cachedMatch;
+  }
+
   // Always check local seed first for instant resolution
   const local = localSeedWorkers.find((w) => w.id === id);
   if (local && !isTestWorker(local)) return local;
@@ -131,7 +237,7 @@ export async function getWorkerById(
   // Only hit Supabase if no local match
   try {
     const remote = USE_LOCAL_CACHE_FIRST
-      ? await withTimeout(apiGetWorkerById(id), 1500)
+      ? await withTimeout(apiGetWorkerById(id), SUPABASE_TIMEOUT_MS)
       : await apiGetWorkerById(id);
     if (remote && !isTestWorker(remote)) return remote;
   } catch {
@@ -148,49 +254,79 @@ export function getCategories(): CategoryInfo[] {
 
 /**
  * Search/filter workers by location and job query.
- * Fast instant local resolution with background Supabase merge.
+ * Uses fresh Supabase-verified cache when available, deduplicates concurrent
+ * requests, and never caches failed/timed-out fallbacks as fresh data.
  */
 export async function searchWorkers(
   locationQuery: string,
   jobQuery: string
 ): Promise<Worker[]> {
-  const normalizedLocation = locationQuery.trim();
-  const normalizedJob = jobQuery.trim();
-
-  // Map Malayalam search values back to English equivalents
-  const mappedLocation = malayalamToEnglishMap[normalizedLocation] || normalizedLocation;
-  const mappedJob = malayalamToEnglishMap[normalizedJob] || normalizedJob;
+  const { mappedLocation, mappedJob, cacheKey } = normalizeSearchParams(
+    locationQuery,
+    jobQuery
+  );
 
   if (!USE_LOCAL_CACHE_FIRST) {
     const raw = await apiSearchWorkers(mappedLocation, mappedJob);
     return raw.filter((w) => !isTestWorker(w));
   }
 
-  const localMatches = filterLocalWorkers(mappedLocation, mappedJob);
-
-  try {
-    const remoteWorkers = await withTimeout(
-      apiSearchWorkers(mappedLocation, mappedJob),
-      1500
-    );
-
-    if (remoteWorkers && remoteWorkers.length > 0) {
-      const workerMap = new Map<string, Worker>();
-      for (const w of localMatches) {
-        if (!isTestWorker(w)) workerMap.set(w.id, w);
-      }
-      for (const w of remoteWorkers) {
-        if (!isTestWorker(w)) workerMap.set(w.id, w);
-      }
-      return Array.from(workerMap.values()).sort(
-        (a, b) => (b.rating ?? 0) - (a.rating ?? 0)
-      );
-    }
-  } catch {
-    // Silently fallback to local seed matches on network timeout / offline
+  const exactCached = searchCache.get(cacheKey);
+  if (isCacheFresh(exactCached)) {
+    return exactCached.data;
   }
 
-  return localMatches;
+  if (isCacheFresh(allWorkersCache)) {
+    const derived = filterWorkersList(allWorkersCache.data, mappedLocation, mappedJob);
+    searchCache.set(cacheKey, { data: derived, timestamp: allWorkersCache.timestamp });
+    return derived;
+  }
+
+  const locKey = mappedLocation.toLowerCase();
+  const locPool = locationPoolCache.get(locKey);
+  if (isCacheFresh(locPool)) {
+    const derived = filterWorkersList(locPool.data, mappedLocation, mappedJob);
+    searchCache.set(cacheKey, { data: derived, timestamp: locPool.timestamp });
+    return derived;
+  }
+
+  const existingInFlight = inFlightSearches.get(cacheKey);
+  if (existingInFlight) {
+    return existingInFlight;
+  }
+
+  const localMatches = filterWorkersList(localSeedWorkers, mappedLocation, mappedJob);
+
+  const searchPromise = (async () => {
+    try {
+      const remoteWorkers = await withTimeout(
+        apiSearchWorkers(mappedLocation, mappedJob),
+        SUPABASE_TIMEOUT_MS
+      );
+
+      const merged = mergeWorkers(localMatches, remoteWorkers ?? []);
+      const now = Date.now();
+      searchCache.set(cacheKey, { data: merged, timestamp: now });
+
+      // An unfiltered job query for a location gives the full worker set for that location
+      if (!mappedJob) {
+        locationPoolCache.set(locKey, { data: merged, timestamp: now });
+        if (!mappedLocation) {
+          allWorkersCache = { data: merged, timestamp: now };
+        }
+      }
+
+      return merged;
+    } catch {
+      // Do NOT cache local fallback on network timeout/error so future searches still sync
+      return localMatches;
+    } finally {
+      inFlightSearches.delete(cacheKey);
+    }
+  })();
+
+  inFlightSearches.set(cacheKey, searchPromise);
+  return searchPromise;
 }
 
 /** Get all reviews for a specific worker (static mock data for now). */

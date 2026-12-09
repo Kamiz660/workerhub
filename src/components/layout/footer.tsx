@@ -20,12 +20,12 @@ import { useLanguage } from "@/context/language-context";
 import { EVENTS } from "@/lib/constants";
 
 const popularServices = [
-  { en: "Electricians", ml: "ഇലക്ട്രീഷ്യൻ", slug: "electrician", icon: Zap },
-  { en: "Plumbers", ml: "പ്ലംബർ", slug: "plumber", icon: Droplet },
-  { en: "Carpenters", ml: "കാർപെന്റർ", slug: "carpenter", icon: Hammer },
-  { en: "Painters", ml: "പെയിന്റർ", slug: "painter", icon: Paintbrush },
-  { en: "Technicians", ml: "ടെക്നീഷ്യൻ", slug: "technician", icon: Wrench },
-  { en: "Masons & Builders", ml: "മേസൺ / നിർമ്മാണം", slug: "mason", icon: HardHat },
+  { en: "Electricians", ml: "ഇലക്ട്രീഷ്യൻ", slug: "electrician", href: "/services/electricians/koothattukulam", icon: Zap },
+  { en: "Plumbers", ml: "പ്ലംബർ", slug: "plumber", href: "/services/plumbers/koothattukulam", icon: Droplet },
+  { en: "Carpenters", ml: "കാർപെന്റർ", slug: "carpenter", href: "/workers?category=carpenter", icon: Hammer },
+  { en: "Painters", ml: "പെയിന്റർ", slug: "painter", href: "/workers?category=painter", icon: Paintbrush },
+  { en: "Technicians", ml: "ടെക്നീഷ്യൻ", slug: "technician", href: "/workers?category=technician", icon: Wrench },
+  { en: "Masons & Builders", ml: "മേസൺ / നിർമ്മാണം", slug: "mason", href: "/workers?category=mason", icon: HardHat },
 ];
 
 const serviceTowns = [
@@ -142,7 +142,7 @@ export function Footer() {
                 return (
                   <li key={service.slug}>
                     <Link
-                      href={`/workers?category=${service.slug}`}
+                      href={service.href}
                       className="group inline-flex items-center gap-2.5 text-sm text-slate-300 hover:text-white transition-colors"
                     >
                       <div className="w-6 h-6 rounded-md bg-slate-800/80 border border-slate-700/50 flex items-center justify-center text-slate-400 group-hover:text-primary group-hover:border-primary/50 transition-colors">

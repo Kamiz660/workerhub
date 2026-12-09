@@ -1,16 +1,34 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
-import { HardHat, User, LogOut } from "lucide-react";
+import { HardHat, User, LogOut, Share2, Check } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
 import { useAuth } from "@/context/auth-context";
 import { AuthDialog } from "@/components/shared/auth-dialog";
+import { shareWorkerHub } from "@/lib/share";
 
 export function Header() {
   const { language, setLanguage, t } = useLanguage();
   const { user, loading, logout } = useAuth();
   const [authDialogOpen, setAuthDialogOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+    };
+  }, []);
+
+  const handleHeaderShare = async () => {
+    const outcome = await shareWorkerHub(language);
+    if (outcome === "copied") {
+      setCopied(true);
+      if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+      copiedTimerRef.current = setTimeout(() => setCopied(false), 2000);
+    }
+  };
 
   const initials = user?.name ? user.name.charAt(0).toUpperCase() : "U";
 
@@ -46,17 +64,32 @@ export function Header() {
                 />
                 <button
                   onClick={() => setLanguage("en")}
-                  className={`flex-1 text-center text-xs font-bold z-10 transition-colors cursor-pointer select-none leading-none h-full ${language === "en" ? "text-primary" : "text-slate-500 hover:text-slate-700"}`}
+                  className={`flex-1 text-center text-xs font-normal z-10 transition-colors cursor-pointer select-none leading-none h-full ${language === "en" ? "text-primary" : "text-slate-500 hover:text-slate-700"}`}
                 >
                   EN
                 </button>
                 <button
                   onClick={() => setLanguage("ml")}
-                  className={`flex-1 text-center text-xs font-bold z-10 transition-colors cursor-pointer select-none leading-none h-full ${language === "ml" ? "text-primary" : "text-slate-500 hover:text-slate-700"}`}
+                  className={`flex-1 text-center text-xs font-normal z-10 transition-colors cursor-pointer select-none leading-none h-full ${language === "ml" ? "text-primary" : "text-slate-500 hover:text-slate-700"}`}
                 >
                   അ
                 </button>
               </div>
+
+              {/* Mobile-only non-intrusive Share button */}
+              <button
+                type="button"
+                onClick={handleHeaderShare}
+                aria-label={t("share.shareAriaLabel")}
+                title={copied ? t("share.copied") : t("share.shareAriaLabel")}
+                className="sm:hidden flex items-center justify-center text-gray-500 hover:text-primary active:scale-95 transition-all p-1.5 rounded-lg cursor-pointer"
+              >
+                {copied ? (
+                  <Check className="h-4.5 w-4.5 text-emerald-600" strokeWidth={2} />
+                ) : (
+                  <Share2 className="h-4.5 w-4.5" strokeWidth={1.75} />
+                )}
+              </button>
 
               {/* Auth state button / user badge */}
               {loading ? (

@@ -1,12 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { MapPin, BadgeCheck, Phone, MessageCircle, ChevronRight } from "lucide-react";
+import { MapPin, BadgeCheck, Phone, MessageCircle, ChevronRight, Languages } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { getTelLink, getWhatsAppLink } from "@/lib/contact";
 import { trackMetaConversion } from "@/lib/meta-tracker";
 import type { Worker } from "@/lib/types";
 import { useLanguage } from "@/context/language-context";
+
+const LANGUAGE_ML_MAP: Record<string, string> = {
+  Malayalam: "മലയാളം",
+  Hindi: "ഹിന്ദി",
+  English: "ഇംഗ്ലീഷ്",
+  Tamil: "തമിഴ്",
+};
 
 interface WorkerCardProps {
   worker: Worker;
@@ -33,6 +40,11 @@ export function WorkerCard({ worker }: WorkerCardProps) {
 
   // Top services + Others
   const topServices = (worker.services || []).slice(0, 3);
+
+  // Languages spoken
+  const languagesDisplay = (worker.languages ?? [])
+    .map((lang) => (language === "ml" ? LANGUAGE_ML_MAP[lang] ?? lang : lang))
+    .join(", ");
 
   const telLink = getTelLink(worker.phone);
   const whatsAppLink = getWhatsAppLink(worker.phone);
@@ -86,6 +98,19 @@ export function WorkerCard({ worker }: WorkerCardProps) {
             </span>
           </div>
         </div>
+
+        {/* Languages Spoken */}
+        {languagesDisplay && (
+          <div className="mt-2 flex items-center gap-1.5 text-xs text-slate-600">
+            <Languages className="h-3.5 w-3.5 text-slate-400 flex-shrink-0" />
+            <span className="truncate">
+              <span className="font-medium text-slate-500">
+                {language === "en" ? "Speaks:" : "ഭാഷ:"}
+              </span>{" "}
+              <span className="font-semibold text-slate-700">{languagesDisplay}</span>
+            </span>
+          </div>
+        )}
 
         {/* Services Chips with Others */}
         {topServices.length > 0 && (

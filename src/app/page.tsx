@@ -1,259 +1,84 @@
-"use client";
-
-import { useState, useEffect, useCallback } from "react";
-import { searchWorkers } from "@/services/workers";
-import { useGeolocation } from "@/hooks/use-geolocation";
-import { EVENTS } from "@/lib/constants";
-import { trackMetaConversion } from "@/lib/meta-tracker";
-import { useLanguage } from "@/context/language-context";
-import type { Worker } from "@/lib/types";
-import { X } from "lucide-react";
-
-// Feature components
-import { MobileHeroSearch, DesktopHeroSearch } from "@/features/search/components/hero-search";
-import { MobileCtaBanner, DesktopCtaBanner } from "@/features/home/components/cta-banner";
-import { HowToUseMobile, HowToUseDesktop } from "@/features/home/components/how-to-use";
-import { MobileCategoryGrid, DesktopCategoryRow } from "@/features/home/components/category-grid";
-import { WorkerResults } from "@/features/home/components/worker-results";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ArrowRight, MapPin } from "lucide-react";
+import { HomeClient } from "@/features/home/components/home-client";
 import { ValueProps } from "@/features/home/components/value-props";
+import { getAllWorkersServer } from "@/services/workers-server";
+import { getQualifyingTradeLocationPairs } from "@/lib/seo";
 
-export default function HomePage() {
-  // ─── Search State ───
-  const [locationQuery, setLocationQuery] = useState("Koothattukulam");
-  const [jobQuery, setJobQuery] = useState("");
-  const [showLocationDropdown, setShowLocationDropdown] = useState(false);
-  const [showJobDropdown, setShowJobDropdown] = useState(false);
-  // Offline indicator
-  const [offline, setOffline] = useState(false);
+export const dynamic = "force-dynamic";
 
-  // ─── Workers State (page owns this) ───
-  const [workers, setWorkers] = useState<Worker[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+export const metadata: Metadata = {
+  title: {
+    absolute:
+      "WorkerHub - Find Local Electricians, Plumbers & Skilled Workers in Koothattukulam",
+  },
+  description:
+    "Browse verified local electricians, plumbers, carpenters, and tradespeople in Koothattukulam and nearby Kerala towns. Call or WhatsApp workers directly with zero commission.",
+  alternates: {
+    canonical: "/",
+  },
+};
 
-  // ─── Animated Placeholder State ───
-  const [placeholderIndex, setPlaceholderIndex] = useState(0);
-  const [placeholderVisible, setPlaceholderVisible] = useState(true);
-
-  // ─── Hooks ───
-  const { language } = useLanguage();
-  const { isLocating, getCurrentLocation } = useGeolocation();
-
-  // ─── Pilot Version Toast (Auto-dismisses after 2.5 seconds) ───
-  const [showPilotToast, setShowPilotToast] = useState(false);
-  const [pilotToastMounted, setPilotToastMounted] = useState(true);
-
-  useEffect(() => {
-    const enterTimer = setTimeout(() => setShowPilotToast(true), 200);
-    const leaveTimer = setTimeout(() => setShowPilotToast(false), 2700);
-    const unmountTimer = setTimeout(() => setPilotToastMounted(false), 3200);
-    return () => {
-      clearTimeout(enterTimer);
-      clearTimeout(leaveTimer);
-      clearTimeout(unmountTimer);
-    };
-  }, []);
-
-  // ─── Fetch workers from Supabase ───
-  const fetchWorkers = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const results = await searchWorkers(locationQuery, jobQuery);
-      setWorkers(results);
-    } catch (err) {
-      console.error("Failed to fetch workers:", err);
-      setWorkers([]);
-      setOffline(true);
-      setTimeout(() => setOffline(false), 4000);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [locationQuery, jobQuery]);
-
-  useEffect(() => {
-    let isActive = true;
-
-    async function load() {
-      setIsLoading(true);
-      try {
-        const results = await searchWorkers(locationQuery, jobQuery);
-        if (isActive) setWorkers(results);
-      } catch (err) {
-        console.error("Failed to fetch workers:", err);
-        setOffline(true);
-        setTimeout(() => setOffline(false), 4000);
-        if (isActive) setWorkers([]);
-      } finally {
-        if (isActive) setIsLoading(false);
-      }
-    }
-
-    load();
-    return () => { isActive = false; };
-  }, [locationQuery, jobQuery]);
-
-  // ─── Listen for WORKER_ADDED to refresh locally ───
-  useEffect(() => {
-    const handler = () => fetchWorkers();
-    window.addEventListener(EVENTS.WORKER_ADDED, handler);
-    return () => window.removeEventListener(EVENTS.WORKER_ADDED, handler);
-  }, [fetchWorkers]);
-
-  // ─── Placeholder rotation effect ───
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setPlaceholderVisible(false);
-      setTimeout(() => {
-        setPlaceholderIndex((prev) => (prev + 1) % 5);
-        setPlaceholderVisible(true);
-      }, 800);
-    }, 4000);
-    return () => clearInterval(interval);
-  }, []);
-
-  // ─── Handlers ───
-  const scrollToResults = useCallback(() => {
-    const el = document.getElementById("results-section");
-    if (el) {
-      const top = el.getBoundingClientRect().top + window.scrollY - 80;
-      window.scrollTo({ top, behavior: "smooth" });
-    }
-  }, []);
-
-  const handleGetCurrentLocation = async () => {
-    const city = await getCurrentLocation();
-    if (city) {
-      setLocationQuery(city);
-      setShowLocationDropdown(false);
-    }
-  };
-
-  const handleCategorySelect = (label: string) => {
-    setJobQuery(label);
-    if (label.trim()) {
-      trackMetaConversion("Search", { search_string: label.trim() });
-    }
-  };
-
-  const handleClearFilters = () => {
-    setJobQuery("");
-    setLocationQuery("Koothattukulam");
-  };
-
-  // ─── Shared search props ───
-  const searchProps = {
-    locationQuery,
-    setLocationQuery,
-    jobQuery,
-    setJobQuery,
-    showLocationDropdown,
-    setShowLocationDropdown,
-    showJobDropdown,
-    setShowJobDropdown,
-    placeholderIndex,
-    placeholderVisible,
-    isLocating,
-    onGetCurrentLocation: handleGetCurrentLocation,
-    onScrollToResults: scrollToResults,
-  };
+export default async function HomePage() {
+  const { workers: allWorkers, source } = await getAllWorkersServer(false);
+  const koothattukulamWorkers = allWorkers.filter((w) =>
+    w.location.toLowerCase().includes("koothattukulam")
+  );
+  const qualifyingPages = getQualifyingTradeLocationPairs(allWorkers);
 
   return (
-    <div className="bg-[#f5f8fc] min-h-screen">
-      {/* ── MOBILE ONLY ── */}
-      <div className="sm:hidden">
-        <MobileHeroSearch {...searchProps} />
-        <div className="px-4">
-          <MobileCtaBanner />
-          <HowToUseMobile />
-          <MobileCategoryGrid
-            onCategorySelect={handleCategorySelect}
-            onMoreClick={() => {
-              setShowJobDropdown(true);
-              document.getElementById("job-input-mobile")?.focus();
-            }}
-            hasLocation={!!locationQuery.trim()}
-            onLocationRequired={() => setShowLocationDropdown(true)}
-          />
-        </div>
-      </div>
-
-      {/* Sleek Pilot Version Notification Pill (auto-fades after 2.5s) */}
-      {pilotToastMounted && (
-        <div
-          role="status"
-          aria-live="polite"
-          className={`fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none transition-all duration-500 ease-out ${
-            showPilotToast
-              ? "opacity-100 translate-y-0 scale-100"
-              : "opacity-0 translate-y-3 scale-95"
-          }`}
+    <HomeClient
+      initialWorkers={koothattukulamWorkers}
+      initialDataComplete={source === "supabase"}
+    >
+      {qualifyingPages.length > 0 && (
+        <section
+          aria-label="Local trade directory by town"
+          className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-6"
         >
-          <div className="bg-slate-900/80 text-white text-[12px] px-4 py-2 rounded-full shadow-lg border border-slate-700/50 backdrop-blur-md flex items-center gap-2 whitespace-nowrap">
-            <span className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse" />
-            <span className="font-bold tracking-wide text-white">
-              {language === "en" ? "Live Pilot" : "ലൈവ് പൈലറ്റ്"}
-            </span>
-            <span className="text-slate-500">•</span>
-            <span className="font-normal text-slate-300">
-              {language === "en"
-                ? "Koothattukulam's New Local Directory"
-                : "കൂത്താട്ടുകുളത്തിന്റെ പുതിയ ലോക്കൽ ഡയറക്ടറി"}
-            </span>
+          <div className="bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 shadow-xs">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+              <div>
+                <h2 className="text-sm sm:text-base font-bold text-slate-900">
+                  Local Trade Directory by Area
+                </h2>
+                <p className="text-xs text-slate-600 mt-1">
+                  കൂത്താട്ടുകുളത്തും സമീപ പ്രദേശങ്ങളിലുമുള്ള ഇലക്ട്രീഷ്യൻ, പ്ലംബർ, പ്രാദേശിക തൊഴിലാളികൾ — ഇടനിലക്കാരില്ലാതെ നേരിട്ട് വിളിക്കാം.
+                </p>
+              </div>
+              <Link
+                href="/workers"
+                className="inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline shrink-0"
+              >
+                <span>Browse all local workers</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              {qualifyingPages.map((pair) => (
+                <Link
+                  key={`${pair.trade.slug}-${pair.locationSlug}`}
+                  href={`/services/${pair.trade.slug}/${pair.locationSlug}`}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-primary/5 border border-slate-200/80 hover:border-primary/30 text-xs font-semibold text-slate-800 transition-colors"
+                >
+                  <MapPin className="h-3.5 w-3.5 text-primary" />
+                  <span>
+                    {pair.trade.pluralEn} in {pair.locationName}
+                  </span>
+                  <span className="text-slate-400">({pair.workers.length})</span>
+                  <span className="sr-only">
+                    {" "}
+                    - {pair.locationMlName} {pair.trade.mlPlural}
+                  </span>
+                </Link>
+              ))}
+            </div>
           </div>
-        </div>
+        </section>
       )}
-
-      {/* Offline toast */}
-      {offline && (
-        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[9999] bg-slate-900/95 text-white text-xs px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2 border border-slate-700/50 backdrop-blur-sm transition-all duration-300">
-          <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
-          <span>Offline mode active</span>
-          <button 
-            onClick={() => setOffline(false)} 
-            className="ml-1 text-slate-400 hover:text-white cursor-pointer transition-colors p-0.5"
-            aria-label="Close offline indicator"
-          >
-            <X className="h-3 w-3" />
-          </button>
-        </div>
-      )}
-
-      {/* ── DESKTOP/TABLET ONLY ── */}
-      <div className="hidden sm:block">
-        <DesktopHeroSearch {...searchProps} />
-        <DesktopCategoryRow
-          onCategorySelect={handleCategorySelect}
-          onMoreClick={() => {
-            setShowJobDropdown(true);
-            document.getElementById("job-input")?.focus();
-          }}
-          hasLocation={!!locationQuery.trim()}
-          onLocationRequired={() => {
-            const locInput = document.getElementById("location-input");
-            if (locInput) {
-              locInput.focus();
-              locInput.classList.add("ring-2", "ring-red-500", "border-red-500");
-              setTimeout(() => {
-                locInput.classList.remove("ring-2", "ring-red-500", "border-red-500");
-              }, 1500);
-            }
-          }}
-        />
-        <DesktopCtaBanner />
-      </div>
-
-      {/* ── SHARED SECTIONS ── */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        <WorkerResults
-          workers={workers}
-          locationQuery={locationQuery}
-          jobQuery={jobQuery}
-          onClearFilters={handleClearFilters}
-          isLoading={isLoading}
-        />
-        <HowToUseDesktop />
-      </div>
-
       <ValueProps />
-    </div>
+    </HomeClient>
   );
 }

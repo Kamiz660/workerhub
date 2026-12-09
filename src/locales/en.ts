@@ -168,4 +168,18 @@ export const en = {
     missingDesc: "Couldn't find the service you needed? Have an idea to make this directory better? We'd like to hear from you.",
     missingAction: "Share your feedback",
   },
+  share: {
+    whatsappAction: "Save or share on WhatsApp",
+    whatsappHint: "Save to your chat or send to neighbors",
+    shareAriaLabel: "Share WorkerHub",
+    copied: "Link copied",
+  },
+  pwa: {
+    title: "Add WorkerHub to Home Screen",
+    subtitle: "Quick 1-tap access anytime",
+    addBtn: "Add",
+    iosHowBtn: "How",
+    iosGuide: "In Safari, tap Share at the bottom, then choose \"Add to Home Screen\".",
+    dismissAriaLabel: "Dismiss home screen shortcut suggestion",
+  },
 };

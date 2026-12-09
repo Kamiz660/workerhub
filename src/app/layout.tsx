@@ -7,32 +7,60 @@ import { Footer } from "@/components/layout/footer";
 import { AddWorkerModal } from "@/components/shared/add-worker-modal";
 import { LanguageProvider } from "@/context/language-context";
 import { AuthProvider } from "@/context/auth-context";
+import {
+  buildOrganizationJsonLd,
+  buildWebSiteJsonLd,
+  getSiteUrl,
+} from "@/lib/seo";
 
 const geist = Geist({
   variable: "--font-sans",
   subsets: ["latin"],
 });
 
-export const metadata: Metadata = {
-  title: "WorkerHub - Find Local Workers",
-  description:
-    "Connect with verified electricians, plumbers, carpenters, and skilled tradespeople in Koothattukulam and nearby areas. Quality work, fair prices, trusted professionals.",
-  keywords: [
-    "workers",
-    "electrician",
-    "plumber",
-    "carpenter",
-    "Koothattukulam",
-    "local services",
-    "home repair",
-    "contractor",
-  ],
-  icons: {
-    icon: "/icon.svg",
-    shortcut: "/icon.svg",
-    apple: "/icon.svg",
-  },
-};
+export function generateMetadata(): Metadata {
+  const siteUrl = getSiteUrl();
+
+  return {
+    metadataBase: new URL(siteUrl),
+    title: {
+      default: "WorkerHub - Find Local Electricians, Plumbers & Skilled Workers in Kerala",
+      template: "%s | WorkerHub",
+    },
+    description:
+      "Find trusted local electricians, plumbers, carpenters, painters, and skilled tradespeople in Koothattukulam, Piravom, Muvattupuzha, and nearby Kerala towns. Direct phone and WhatsApp contact with zero commission.",
+    openGraph: {
+      type: "website",
+      locale: "en_IN",
+      alternateLocale: ["ml_IN"],
+      siteName: "WorkerHub",
+      title: "WorkerHub - Find Local Electricians, Plumbers & Skilled Workers in Kerala",
+      description:
+        "Connect directly with verified local electricians, plumbers, carpenters, and home repair professionals in Koothattukulam and nearby Kerala towns.",
+      url: siteUrl,
+    },
+    twitter: {
+      card: "summary",
+      title: "WorkerHub - Find Local Workers in Kerala",
+      description:
+        "Direct phone and WhatsApp contact for local electricians, plumbers, carpenters, and technicians in Kerala.",
+    },
+    icons: {
+      icon: [
+        { url: "/icon.svg", type: "image/svg+xml" },
+        { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+        { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
+      ],
+      shortcut: "/icon.svg",
+      apple: "/apple-touch-icon.png",
+    },
+    appleWebApp: {
+      capable: true,
+      statusBarStyle: "default",
+      title: "WorkerHub",
+    },
+  };
+}
 
 export default function RootLayout({
   children,
@@ -40,6 +68,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   const pixelId = process.env.NEXT_PUBLIC_META_PIXEL_ID || "1382744028249618";
+  const siteUrl = getSiteUrl();
+  const organizationJsonLd = buildOrganizationJsonLd(siteUrl);
+  const webSiteJsonLd = buildWebSiteJsonLd(siteUrl);
 
   return (
     <html lang="en" className={`${geist.variable} h-full antialiased`}>
@@ -53,6 +84,14 @@ export default function RootLayout({
             alt=""
           />
         </noscript>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(webSiteJsonLd) }}
+        />
       </head>
       <body className="min-h-full flex flex-col font-sans bg-[#fcfdfd] text-slate-900">
         <Script

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Users, X, ChevronRight, Plus, Loader2, HelpCircle, ArrowUpRight } from "lucide-react";
 import { WorkerCard } from "@/components/workers/worker-card";
 import { EVENTS, GOOGLE_FORM_FEEDBACK_URL } from "@/lib/constants";
@@ -77,9 +78,12 @@ export function WorkerResults({
               {t("results.clearFilters")}
             </button>
           )}
-          <span className="hidden sm:flex text-xs sm:text-sm font-bold text-primary hover:text-primary items-center gap-1 cursor-pointer">
+          <Link
+            href="/workers"
+            className="hidden sm:flex text-xs sm:text-sm font-bold text-primary hover:text-primary hover:underline items-center gap-1 cursor-pointer"
+          >
             {language === "en" ? "View all" : "എല്ലാം കാണുക"} <ChevronRight className="h-3.5 w-3.5" />
-          </span>
+          </Link>
         </div>
       </div>
 
@@ -133,8 +137,9 @@ export function WorkerResults({
 
       {/* Mobile-Only Feedback Card: "Something missing?" */}
       <div className="sm:hidden mt-2 bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs text-center flex flex-col items-center">
-        <div className="w-10 h-10 rounded-full bg-slate-100 border border-slate-200/80 flex items-center justify-center text-primary mb-2.5 shadow-2xs">
-          <HelpCircle className="h-5 w-5" />
+        <div className="relative w-10 h-10 rounded-full bg-slate-100 border border-slate-200/80 flex items-center justify-center text-primary mb-2.5 shadow-2xs">
+          <span className="absolute -inset-0.5 rounded-full bg-primary/10 animate-pulse motion-reduce:animate-none pointer-events-none" />
+          <HelpCircle className="h-5 w-5 relative z-10" />
         </div>
         <h3 className="text-sm font-bold text-slate-900 tracking-tight">
           {t("feedback.missingTitle")}
@@ -146,10 +151,11 @@ export function WorkerResults({
           href={GOOGLE_FORM_FEEDBACK_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="mt-3.5 inline-flex items-center justify-center gap-1.5 bg-slate-900 hover:bg-slate-800 active:scale-95 text-white font-bold text-xs py-2.5 px-5 rounded-xl shadow-xs transition-all cursor-pointer"
+          className="group relative overflow-hidden mt-3.5 inline-flex items-center justify-center gap-1.5 bg-slate-900 hover:bg-slate-800 active:scale-95 text-white font-bold text-xs py-2.5 px-5 rounded-xl shadow-xs hover:shadow-md transition-all duration-200 cursor-pointer"
         >
-          <span>{t("feedback.missingAction")}</span>
-          <ArrowUpRight className="h-3.5 w-3.5 text-slate-300" />
+          <span className="absolute inset-0 -translate-x-[200%] animate-[shimmer_4.5s_ease-in-out_1.2s_infinite] motion-reduce:animate-none bg-gradient-to-r from-transparent via-white/10 to-transparent pointer-events-none skew-x-12" />
+          <span className="relative z-10">{t("feedback.missingAction")}</span>
+          <ArrowUpRight className="h-3.5 w-3.5 text-slate-300 relative z-10 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
         </a>
       </div>
     </section>

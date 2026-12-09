@@ -141,7 +141,7 @@ export function MobileHeroSearch({
         <div className="w-[110px] h-[110px] relative flex-shrink-0 self-center">
           <img
             src="/mobile_map_illustration.png"
-            alt="Local Workers"
+            alt="Local service map showing skilled workers in Koothattukulam and nearby Kerala towns"
             className="w-full h-full object-contain"
           />
         </div>
@@ -515,19 +515,19 @@ export function DesktopHeroSearch({
         {/* Left: Heading & Search Box */}
         <div className="lg:col-span-7 text-left relative z-20">
           {language === "en" ? (
-            <h1 className="text-3xl sm:text-[3rem] font-extrabold text-slate-900 tracking-tighter leading-[1.1] flex flex-wrap items-center">
+            <p className="text-3xl sm:text-[3rem] font-extrabold text-slate-900 tracking-tighter leading-[1.1] flex flex-wrap items-center">
               Find Trusted Local <span className="text-primary mx-1 sm:mx-2">Workers</span> Near You
               <span className="inline-flex items-center justify-center ml-1 w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-primary/10 text-primary shadow-sm border border-primary/20">
                 <MapPin className="h-4 w-4 sm:h-5 sm:w-5" />
               </span>
-            </h1>
+            </p>
           ) : (
-            <h1 className="text-3xl sm:text-[2.5rem] font-extrabold text-slate-900 tracking-tighter leading-[1.2] flex flex-wrap items-center">
+            <p className="text-3xl sm:text-[2.5rem] font-extrabold text-slate-900 tracking-tighter leading-[1.2] flex flex-wrap items-center">
               <span className="whitespace-nowrap">അടുത്തുള്ള <span className="text-primary mx-1 sm:mx-2">തൊഴിലാളികളെ</span></span> കണ്ടെത്തൂ
               <span className="inline-flex items-center justify-center ml-2 w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-primary/10 text-primary shadow-sm border border-primary/20">
                 <MapPin className="h-4 w-4 sm:h-5 sm:w-5" />
               </span>
-            </h1>
+            </p>
           )}
           <p className="hidden sm:block mt-3 text-sm sm:text-lg font-light text-gray-500 max-w-xl text-left">
             {t("hero.subtitleDesktop")}
@@ -846,13 +846,14 @@ export function DesktopHeroSearch({
           {/* 1st Image: City Background */}
           <img
             src="/city-bg.png"
-            alt="City Skyline"
+            alt=""
+            aria-hidden="true"
             className="absolute inset-0 w-full h-[120%] object-cover object-bottom opacity-80 mix-blend-multiply pointer-events-none -z-10"
           />
           {/* 2nd Image: Workers */}
           <img
             src="/workers_hero_illustration.png"
-            alt="Local Workers"
+            alt="Local electricians, plumbers, and skilled tradespeople in Kerala"
             className="w-full h-full object-contain relative z-10 scale-[1.02] origin-bottom"
           />
           {/* Trusted badge overlay */}

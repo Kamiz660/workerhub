@@ -1,145 +1,79 @@
-"use client";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { MapPin } from "lucide-react";
+import { WorkersDirectoryClient } from "@/features/workers/components/workers-directory-client";
+import { getAllWorkersServer } from "@/services/workers-server";
+import { getQualifyingTradeLocationPairs } from "@/lib/seo";
 
-import { useState, useEffect, useMemo, Suspense } from "react";
-import { useSearchParams } from "next/navigation";
-import { SearchBar } from "@/components/workers/search-bar";
-import { WorkerGrid } from "@/components/workers/worker-grid";
-import { getWorkers } from "@/services/workers";
-import { EVENTS } from "@/lib/constants";
-import type { Worker } from "@/lib/types";
+export const dynamic = "force-dynamic";
 
-function WorkersContent() {
-  const searchParams = useSearchParams();
+interface WorkersPageProps {
+  searchParams: Promise<{ search?: string; category?: string }>;
+}
 
-  const initialSearch = searchParams.get("search") || "";
-  const initialCategory = searchParams.get("category") || "all";
+export async function generateMetadata({
+  searchParams,
+}: WorkersPageProps): Promise<Metadata> {
+  const { search = "", category = "all" } = await searchParams;
+  const hasFilters = Boolean(search.trim() || (category && category !== "all"));
 
-  const [searchQuery, setSearchQuery] = useState(initialSearch);
-  const [selectedCategory, setSelectedCategory] = useState(initialCategory);
-  const [sortBy, setSortBy] = useState("rating");
-
-  // Page owns the workers list state
-  const [allWorkers, setAllWorkers] = useState<Worker[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-
-  const fetchAllWorkers = async () => {
-    setIsLoading(true);
-    try {
-      const data = await getWorkers();
-      setAllWorkers(data);
-    } catch (err) {
-      console.error("Failed to fetch workers:", err);
-      setAllWorkers([]);
-    } finally {
-      setIsLoading(false);
-    }
+  return {
+    title: "Browse Local Electricians, Plumbers & Skilled Workers",
+    description:
+      "Search verified local electricians, plumbers, carpenters, painters, and technicians across Koothattukulam and nearby Kerala towns. Contact workers directly by phone or WhatsApp.",
+    alternates: {
+      canonical: "/workers",
+    },
+    robots: hasFilters
+      ? { index: false, follow: true }
+      : { index: true, follow: true },
   };
+}
 
-  useEffect(() => {
-    let isActive = true;
-
-    async function load() {
-      setIsLoading(true);
-      try {
-        const data = await getWorkers();
-        if (isActive) setAllWorkers(data);
-      } catch (err) {
-        console.error("Failed to fetch workers:", err);
-        if (isActive) setAllWorkers([]);
-      } finally {
-        if (isActive) setIsLoading(false);
-      }
-    }
-
-    load();
-    return () => { isActive = false; };
-  }, []);
-
-  // Listen for WORKER_ADDED to refresh locally
-  useEffect(() => {
-    const handler = () => fetchAllWorkers();
-    window.addEventListener(EVENTS.WORKER_ADDED, handler);
-    return () => window.removeEventListener(EVENTS.WORKER_ADDED, handler);
-  }, []);
-
-  const filteredWorkers = useMemo(() => {
-    let result = [...allWorkers];
-
-    // Filter by search query
-    if (searchQuery.trim()) {
-      const query = searchQuery.toLowerCase();
-      result = result.filter(
-        (w) =>
-          w.name.toLowerCase().includes(query) ||
-          w.profession.toLowerCase().includes(query) ||
-          w.location.toLowerCase().includes(query) ||
-          w.services.some((s) => s.toLowerCase().includes(query)) ||
-          w.category.toLowerCase().includes(query)
-      );
-    }
-
-    // Filter by category
-    if (selectedCategory && selectedCategory !== "all") {
-      result = result.filter((w) => w.category === selectedCategory);
-    }
-
-    // Sort
-    switch (sortBy) {
-      case "rating":
-        result.sort((a, b) => b.rating - a.rating);
-        break;
-      case "experience":
-        result.sort((a, b) => (b.experience ?? 0) - (a.experience ?? 0));
-        break;
-      case "price-low":
-        result.sort((a, b) => (a.hourlyRate ?? Infinity) - (b.hourlyRate ?? Infinity));
-        break;
-      case "price-high":
-        result.sort((a, b) => (b.hourlyRate ?? 0) - (a.hourlyRate ?? 0));
-        break;
-      case "reviews":
-        result.sort((a, b) => b.reviewCount - a.reviewCount);
-        break;
-    }
-
-    return result;
-  }, [allWorkers, searchQuery, selectedCategory, sortBy]);
-
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-gray-50/30 flex items-center justify-center">
-        <p className="text-gray-500">Loading workers...</p>
-      </div>
-    );
-  }
+export default async function WorkersPage({ searchParams }: WorkersPageProps) {
+  const { search = "", category = "all" } = await searchParams;
+  const { workers } = await getAllWorkersServer(true);
+  const qualifyingPages = getQualifyingTradeLocationPairs(workers);
 
   return (
     <div className="min-h-screen bg-gray-50/30">
-      <SearchBar
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        selectedCategory={selectedCategory}
-        onCategoryChange={setSelectedCategory}
-        sortBy={sortBy}
-        onSortChange={setSortBy}
-        resultCount={filteredWorkers.length}
+      <section className="bg-white border-b border-gray-100">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+            Browse Local Workers in Kerala
+          </h1>
+          <p className="text-sm text-slate-600 mt-1.5 max-w-2xl">
+            Call or message trusted electricians, plumbers, and skilled tradespeople directly with zero commission.
+            {" "}
+            <span className="text-slate-500">
+              പ്രാദേശിക തൊഴിലാളികളെ തിരയൂ, നേരിട്ട് വിളിക്കൂ.
+            </span>
+          </p>
+
+          {qualifyingPages.length > 0 && (
+            <div className="flex flex-wrap gap-2 mt-4">
+              {qualifyingPages.map((pair) => (
+                <Link
+                  key={`${pair.trade.slug}-${pair.locationSlug}`}
+                  href={`/services/${pair.trade.slug}/${pair.locationSlug}`}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary bg-primary/5 hover:bg-primary/10 border border-primary/15 px-3 py-1.5 rounded-full transition-colors"
+                >
+                  <MapPin className="h-3 w-3" />
+                  <span>
+                    {pair.trade.pluralEn} in {pair.locationName}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+
+      <WorkersDirectoryClient
+        initialWorkers={workers}
+        initialSearch={search}
+        initialCategory={category}
       />
-
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <WorkerGrid workers={filteredWorkers} />
-      </div>
     </div>
-  );
-}
-
-export default function WorkersPage() {
-  return (
-    <Suspense fallback={
-      <div className="min-h-screen bg-gray-50/30 flex items-center justify-center">
-        <p className="text-gray-500">Loading workers...</p>
-      </div>
-    }>
-      <WorkersContent />
-    </Suspense>
   );
 }
