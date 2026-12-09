@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { MapPin, BadgeCheck, Phone, MessageCircle, ChevronRight, Languages } from "lucide-react";
+import { MapPin, BadgeCheck, Phone, MessageCircle, ChevronRight, Languages, Clock } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { getTelLink, getWhatsAppLink } from "@/lib/contact";
 import { trackMetaConversion } from "@/lib/meta-tracker";
@@ -48,6 +48,20 @@ export function WorkerCard({ worker }: WorkerCardProps) {
 
   const telLink = getTelLink(worker.phone);
   const whatsAppLink = getWhatsAppLink(worker.phone);
+  const isPending = worker.status === "pending";
+
+  const avatarBox = (
+    <div className="relative flex-shrink-0 group/avatar">
+      <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-50 to-indigo-100/70 border-2 border-primary/20 text-primary font-extrabold text-xl flex items-center justify-center shadow-xs group-hover/avatar:border-primary transition-all">
+        {initials}
+      </div>
+      {worker.verified && !isPending && (
+        <div className="absolute -bottom-1.5 -right-1.5 bg-white rounded-full p-0.5 shadow-sm" title="Verified Worker">
+          <BadgeCheck className="h-5 w-5 text-primary fill-blue-50" />
+        </div>
+      )}
+    </div>
+  );
 
   return (
     <Card
@@ -57,25 +71,30 @@ export function WorkerCard({ worker }: WorkerCardProps) {
       <div>
         {/* Top: Avatar + Name + Verified + Location */}
         <div className="flex items-start gap-4">
-          <Link href={`/workers/${worker.id}`} className="relative flex-shrink-0 group/avatar">
-            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-50 to-indigo-100/70 border-2 border-primary/20 text-primary font-extrabold text-xl flex items-center justify-center shadow-xs group-hover/avatar:border-primary transition-all">
-              {initials}
-            </div>
-            {worker.verified && (
-              <div className="absolute -bottom-1.5 -right-1.5 bg-white rounded-full p-0.5 shadow-sm" title="Verified Worker">
-                <BadgeCheck className="h-5 w-5 text-primary fill-blue-50" />
-              </div>
-            )}
-          </Link>
+          {isPending ? (
+            avatarBox
+          ) : (
+            <Link href={`/workers/${worker.id}`} className="flex-shrink-0">
+              {avatarBox}
+            </Link>
+          )}
 
           <div className="flex-1 min-w-0">
             <div>
-              <Link href={`/workers/${worker.id}`} className="flex items-center justify-between gap-1.5 group/name transition-colors">
-                <h3 className="font-bold text-gray-900 text-lg leading-snug tracking-tight group-hover/name:text-primary transition-colors truncate">
-                  {displayName}
-                </h3>
-                <ChevronRight className="h-5 w-5 text-slate-400 group-hover/name:text-primary group-hover/name:translate-x-0.5 transition-all flex-shrink-0" />
-              </Link>
+              {isPending ? (
+                <div className="flex items-center justify-between gap-1.5">
+                  <h3 className="font-bold text-gray-900 text-lg leading-snug tracking-tight truncate">
+                    {displayName}
+                  </h3>
+                </div>
+              ) : (
+                <Link href={`/workers/${worker.id}`} className="flex items-center justify-between gap-1.5 group/name transition-colors">
+                  <h3 className="font-bold text-gray-900 text-lg leading-snug tracking-tight group-hover/name:text-primary transition-colors truncate">
+                    {displayName}
+                  </h3>
+                  <ChevronRight className="h-5 w-5 text-slate-400 group-hover/name:text-primary group-hover/name:translate-x-0.5 transition-all flex-shrink-0" />
+                </Link>
+              )}
               <p className="text-sm font-semibold text-primary mt-0.5">
                 {professionDisplay}
               </p>
@@ -130,46 +149,68 @@ export function WorkerCard({ worker }: WorkerCardProps) {
         )}
       </div>
 
-      {/* Verification & Trust Badge Above CTA */}
+      {/* Verification / Under Review Badge & Actions */}
       <div className="mt-2.5 pt-2 border-t border-slate-100 flex flex-col gap-2.5">
-        <div className="flex items-center justify-start gap-2 text-[13px] font-bold text-primary bg-blue-50/90 border border-primary/20 rounded-xl py-1.5 px-3 select-none">
-          <BadgeCheck className="h-4.5 w-4.5 text-primary fill-blue-100 flex-shrink-0" />
-          <span>{language === "en" ? "Phone & Identity Verified" : "ഫോൺ & തിരിച്ചറിയൽ രേഖകൾ പരിശോധിച്ചത്"}</span>
-        </div>
+        {isPending ? (
+          <>
+            <div className="flex items-center justify-start gap-2 text-[13px] font-bold text-amber-800 bg-amber-50 border border-amber-200/80 rounded-xl py-1.5 px-3 select-none">
+              <Clock className="h-4 w-4 text-amber-600 flex-shrink-0" />
+              <span>
+                {language === "en"
+                  ? "Under Review · Visible only to you"
+                  : "പരിശോധനയിലാണ് · നിങ്ങൾക്ക് മാത്രം കാണാം"}
+              </span>
+            </div>
+            <p className="text-xs text-slate-500 leading-relaxed px-0.5">
+              {language === "en"
+                ? "Your listing will appear publicly once confirmed."
+                : "അംഗീകരിച്ചതിനുശേഷം നിങ്ങളുടെ പ്രൊഫൈൽ എല്ലാവർക്കും കാണാം."}
+            </p>
+          </>
+        ) : (
+          <>
+            {worker.verified && (
+              <div className="flex items-center justify-start gap-2 text-[13px] font-bold text-primary bg-blue-50/90 border border-primary/20 rounded-xl py-1.5 px-3 select-none">
+                <BadgeCheck className="h-4.5 w-4.5 text-primary fill-blue-100 flex-shrink-0" />
+                <span>{language === "en" ? "Phone & Identity Verified" : "ഫോൺ & തിരിച്ചറിയൽ രേഖകൾ പരിശോധിച്ചത്"}</span>
+              </div>
+            )}
 
-        {/* Action Buttons: Direct Call & WhatsApp */}
-        <div className="grid grid-cols-2 gap-2.5">
-          <a
-            href={telLink}
-            onClick={() => {
-              trackMetaConversion("Contact", {
-                content_name: "phone_call",
-                content_category: worker.category,
-              });
-            }}
-            className="inline-flex items-center justify-center gap-2 bg-primary hover:bg-primary/90 text-white font-bold text-sm py-2.5 px-3 rounded-xl shadow-xs hover:shadow-md transition-all active:scale-95 cursor-pointer"
-            id={`call-btn-${worker.id}`}
-          >
-            <Phone className="h-4 w-4 flex-shrink-0" />
-            <span>{t("card.callNow")}</span>
-          </a>
-          <a
-            href={whatsAppLink}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => {
-              trackMetaConversion("Contact", {
-                content_name: "whatsapp",
-                content_category: worker.category,
-              });
-            }}
-            className="inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm py-2.5 px-3 rounded-xl shadow-xs hover:shadow-md transition-all active:scale-95 cursor-pointer"
-            id={`whatsapp-btn-${worker.id}`}
-          >
-            <MessageCircle className="h-4 w-4 flex-shrink-0" />
-            <span>WhatsApp</span>
-          </a>
-        </div>
+            {/* Action Buttons: Direct Call & WhatsApp */}
+            <div className="grid grid-cols-2 gap-2.5">
+              <a
+                href={telLink}
+                onClick={() => {
+                  trackMetaConversion("Contact", {
+                    content_name: "phone_call",
+                    content_category: worker.category,
+                  });
+                }}
+                className="inline-flex items-center justify-center gap-2 bg-primary hover:bg-primary/90 text-white font-bold text-sm py-2.5 px-3 rounded-xl shadow-xs hover:shadow-md transition-all active:scale-95 cursor-pointer"
+                id={`call-btn-${worker.id}`}
+              >
+                <Phone className="h-4 w-4 flex-shrink-0" />
+                <span>{t("card.callNow")}</span>
+              </a>
+              <a
+                href={whatsAppLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => {
+                  trackMetaConversion("Contact", {
+                    content_name: "whatsapp",
+                    content_category: worker.category,
+                  });
+                }}
+                className="inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm py-2.5 px-3 rounded-xl shadow-xs hover:shadow-md transition-all active:scale-95 cursor-pointer"
+                id={`whatsapp-btn-${worker.id}`}
+              >
+                <MessageCircle className="h-4 w-4 flex-shrink-0" />
+                <span>WhatsApp</span>
+              </a>
+            </div>
+          </>
+        )}
       </div>
     </Card>
   );

@@ -174,4 +174,27 @@ describe("Feature 004: Browse Workers", () => {
     expect(screen.getByText("House Wiring")).toBeInTheDocument();
     expect(screen.getByText("Panel Upgrades")).toBeInTheDocument();
   });
+
+  it("6. Hides Phone & Identity Verified when worker.verified is false and shows Under Review when pending", () => {
+    const unverifiedWorker: Worker = {
+      ...mockWorkersData[0],
+      id: "unverified-1",
+      verified: false,
+      status: "approved",
+    };
+    const { rerender } = render(<WorkerCard worker={unverifiedWorker} />);
+
+    expect(screen.queryByText("Phone & Identity Verified")).not.toBeInTheDocument();
+
+    const pendingWorker: Worker = {
+      ...unverifiedWorker,
+      id: "pending-1",
+      status: "pending",
+      phone: "",
+    };
+    rerender(<WorkerCard worker={pendingWorker} />);
+
+    expect(screen.getByText("Under Review · Visible only to you")).toBeInTheDocument();
+    expect(screen.queryByText("Phone & Identity Verified")).not.toBeInTheDocument();
+  });
 });

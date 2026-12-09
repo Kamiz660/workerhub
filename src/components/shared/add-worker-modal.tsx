@@ -16,7 +16,7 @@ import {
   Flame,
   ArrowRight,
   ShieldCheck,
-  Star,
+  Clock,
   MapPin,
   Phone,
   AlertTriangle,
@@ -32,10 +32,10 @@ import { Input } from "@/components/ui/input";
 import { EVENTS } from "@/lib/constants";
 import {
   addWorker,
-  uploadProfilePic,
   validateProfilePic,
   InsertWorkerSchema,
 } from "@/lib/workers-api";
+import { savePendingSubmission } from "@/lib/pending-submissions";
 import type { WorkerCategory, Worker } from "@/lib/types";
 import { useLanguage } from "@/context/language-context";
 import { AuthDialog } from "@/components/shared/auth-dialog";
@@ -364,14 +364,10 @@ export function AddWorkerModal() {
     setSubmitting(true);
 
     try {
-      let imageUrl = "";
-      if (selectedFile) {
-        imageUrl = await uploadProfilePic(selectedFile);
-      }
-
-      const newWorker = await addWorker({ ...result.data, image: imageUrl });
+      const newWorker = await addWorker(result.data, selectedFile);
 
       localStorage.setItem("worker_last_submitted", Date.now().toString());
+      savePendingSubmission(newWorker);
       clearDraft();
 
       trackFunnelEvent("listing_published", {
@@ -406,16 +402,16 @@ export function AddWorkerModal() {
             </div>
 
             <DialogTitle className="text-2xl font-bold text-slate-900">
-              🎉 Your listing is live!
+              Submitted for Review
             </DialogTitle>
             <p className="text-sm text-slate-600 mt-1 max-w-sm mx-auto">
-              People in {createdWorker.location} can now find and call you directly.
+              Your profile in {createdWorker.location} is under review and will appear publicly once confirmed.
             </p>
 
             {/* Live Worker Card Preview */}
             <div className="my-5 bg-slate-50 border border-slate-200/90 rounded-2xl p-4 text-left shadow-xs">
               <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">
-                Live Preview of Your Profile
+                Preview (Visible Only to You)
               </div>
               <div className="flex items-start gap-3">
                 <div className="w-14 h-14 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center text-primary font-bold text-lg shrink-0 overflow-hidden">
@@ -435,9 +431,9 @@ export function AddWorkerModal() {
                     <h4 className="font-bold text-slate-900 text-base truncate">
                       {createdWorker.name}
                     </h4>
-                    <span className="inline-flex items-center gap-1 bg-amber-50 border border-amber-200/60 text-amber-700 text-[11px] font-bold px-2 py-0.5 rounded-full">
-                      <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
-                      5.0
+                    <span className="inline-flex items-center gap-1 bg-amber-50 border border-amber-200/80 text-amber-700 text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0">
+                      <Clock className="h-3 w-3 text-amber-600" />
+                      Under Review
                     </span>
                   </div>
                   <p className="text-xs font-semibold text-primary">
@@ -447,10 +443,12 @@ export function AddWorkerModal() {
                     <MapPin className="h-3 w-3 text-slate-400" />
                     {createdWorker.location}
                   </p>
-                  <p className="text-xs text-slate-500 mt-0.5 flex items-center gap-1">
-                    <Phone className="h-3 w-3 text-slate-400" />
-                    {createdWorker.phone}
-                  </p>
+                  {(createdWorker.phone || phone) && (
+                    <p className="text-xs text-slate-500 mt-0.5 flex items-center gap-1">
+                      <Phone className="h-3 w-3 text-slate-400" />
+                      {createdWorker.phone || phone}
+                    </p>
+                  )}
                 </div>
               </div>
             </div>

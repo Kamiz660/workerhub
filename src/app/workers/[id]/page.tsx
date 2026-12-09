@@ -20,7 +20,7 @@ export async function generateMetadata({
   params,
 }: WorkerProfilePageProps): Promise<Metadata> {
   const { id } = await params;
-  const worker = await getWorkerByIdServer(id, true);
+  const worker = await getWorkerByIdServer(id, false);
 
   if (!worker) {
     return {
@@ -64,7 +64,7 @@ export default async function WorkerProfilePage({
   params,
 }: WorkerProfilePageProps) {
   const { id } = await params;
-  const worker = await getWorkerByIdServer(id, true);
+  const worker = await getWorkerByIdServer(id, false);
 
   if (!worker) {
     notFound();

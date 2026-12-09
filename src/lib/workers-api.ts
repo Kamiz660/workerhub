@@ -1,17 +1,20 @@
 /**
- * Workers API - Centralized data layer for all Supabase CRUD + storage operations.
+ * Workers API - Centralized data access layer for Supabase reads and registration API.
  *
- * All database access must go through this file.
- * No direct Supabase calls in UI components.
+ * Public reads use the anon Supabase client (enforcing RLS + column-level SELECT).
+ * Writes go exclusively through POST /api/workers (server-side validation + rate limiting).
  */
 
 import { z } from "zod";
 import { supabase } from "@/lib/supabase";
 import type { Worker } from "@/lib/types";
 
+export const PUBLIC_WORKER_COLUMNS =
+  "id,name,profession,category,rating,reviewCount,location,experience,jobsCompleted,hourlyRate,bio,services,verified,available,phone,image,status,created_at";
+
 // ─── Validation Schema ─────────────────────────────────────────────
 
-const VALID_CATEGORIES = [
+export const VALID_CATEGORIES = [
   "electrician",
   "plumber",
   "carpenter",
@@ -23,27 +26,37 @@ const VALID_CATEGORIES = [
 ] as const;
 
 export const InsertWorkerSchema = z.object({
-  name: z.string().min(2, "Name must be at least 2 characters"),
-  profession: z.string().optional().default(""),
+  name: z
+    .string()
+    .trim()
+    .min(2, "Name must be at least 2 characters")
+    .max(80, "Name must be 80 characters or fewer"),
+  profession: z.string().trim().max(80, "Profession is too long").optional().default(""),
   category: z.enum(VALID_CATEGORIES, "Select a valid category"),
-  location: z.string().min(2, "Location is required"),
+  location: z
+    .string()
+    .trim()
+    .min(2, "Location is required")
+    .max(100, "Location must be 100 characters or fewer"),
   phone: z
     .string()
+    .trim()
     .min(10, "Phone number must be at least 10 digits")
     .max(15, "Phone number is too long")
     .refine((val) => {
       const numbers = val.replace(/\D/g, "");
+      if (numbers.length < 10) return false;
       // Block obvious repeated dummy digits like 9999999999
       if (/^(\d)\1{7,}$/.test(numbers)) return false;
       // Block sequential numbers like 1234567890
       if ("1234567890".includes(numbers) || "0123456789".includes(numbers)) return false;
       return true;
     }, "Please enter a valid phone number"),
-  email: z.string().email("Invalid email").or(z.literal("")).optional(),
+  email: z.string().trim().email("Invalid email").or(z.literal("")).optional(),
   hourlyRate: z.number().min(0, "Rate cannot be negative").max(50000).nullable().optional(),
   experience: z.number().min(0).max(60).nullable().optional(),
-  bio: z.string().max(500).optional().default(""),
-  services: z.array(z.string()).optional().default([]),
+  bio: z.string().trim().max(500).optional().default(""),
+  services: z.array(z.string().trim().max(80)).max(20).optional().default([]),
   image: z.string().optional().default(""),
   hp_website: z.string().optional().default(""),
 });
@@ -65,34 +78,12 @@ export function validateProfilePic(file: File): string | null {
   return null;
 }
 
-// ─── Storage ────────────────────────────────────────────────────────
-
-export async function uploadProfilePic(file: File): Promise<string> {
-  const validationError = validateProfilePic(file);
-  if (validationError) throw new Error(validationError);
-
-  const ext = file.name.split(".").pop() || "jpg";
-  const fileName = `${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
-
-  const { error } = await supabase.storage
-    .from("avatars")
-    .upload(fileName, file);
-
-  if (error) throw new Error(`Upload failed: ${error.message}`);
-
-  const {
-    data: { publicUrl },
-  } = supabase.storage.from("avatars").getPublicUrl(fileName);
-
-  return publicUrl;
-}
-
-// ─── Queries ────────────────────────────────────────────────────────
+// ─── Queries (Public anon client, RLS + column grants enforced) ─────
 
 export async function getWorkers(): Promise<Worker[]> {
   const { data, error } = await supabase
     .from("workers")
-    .select("*")
+    .select(PUBLIC_WORKER_COLUMNS)
     .order("rating", { ascending: false });
 
   if (error) throw new Error(`Failed to fetch workers: ${error.message}`);
@@ -104,7 +95,7 @@ export async function getWorkerById(
 ): Promise<Worker | undefined> {
   const { data, error } = await supabase
     .from("workers")
-    .select("*")
+    .select(PUBLIC_WORKER_COLUMNS)
     .eq("id", id)
     .single();
 
@@ -116,7 +107,7 @@ export async function searchWorkers(
   locationQuery: string,
   jobQuery: string
 ): Promise<Worker[]> {
-  let query = supabase.from("workers").select("*");
+  let query = supabase.from("workers").select(PUBLIC_WORKER_COLUMNS);
 
   if (locationQuery.trim()) {
     query = query.ilike("location", `%${locationQuery.trim()}%`);
@@ -136,50 +127,47 @@ export async function searchWorkers(
   return (data ?? []) as Worker[];
 }
 
-// ─── Mutations ──────────────────────────────────────────────────────
+// ─── Mutations (Server API route) ───────────────────────────────────
 
 export async function addWorker(
-  input: InsertWorkerInput
+  input: InsertWorkerInput,
+  avatarFile?: File | null
 ): Promise<Worker> {
   const parsed = InsertWorkerSchema.parse(input);
 
-  // Honeypot check
   if (parsed.hp_website) {
     throw new Error("Invalid submission.");
   }
 
-  // Smart defaults
-  const profession = parsed.profession
-    ? parsed.profession
-    : parsed.category.charAt(0).toUpperCase() + parsed.category.slice(1);
+  let response: Response;
+  if (avatarFile) {
+    const validationError = validateProfilePic(avatarFile);
+    if (validationError) throw new Error(validationError);
 
-  const services = parsed.services.length > 0
-    ? parsed.services
-    : [`General ${profession} Services`];
+    const formData = new FormData();
+    formData.append("payload", JSON.stringify(parsed));
+    formData.append("avatar", avatarFile);
 
-  const { data, error } = await supabase
-    .from("workers")
-    .insert({
-      name: parsed.name,
-      profession,
-      category: parsed.category,
-      location: parsed.location,
-      phone: parsed.phone,
-      email: parsed.email || null,
-      hourlyRate: parsed.hourlyRate ?? null,
-      experience: parsed.experience ?? null,
-      bio: parsed.bio,
-      services,
-      image: parsed.image,
-      rating: 5.0,
-      reviewCount: 0,
-      jobsCompleted: 0,
-      verified: false,
-      available: true,
-    })
-    .select()
-    .single();
+    response = await fetch("/api/workers", {
+      method: "POST",
+      body: formData,
+    });
+  } else {
+    response = await fetch("/api/workers", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(parsed),
+    });
+  }
 
-  if (error) throw new Error(`Failed to add worker: ${error.message}`);
-  return data as Worker;
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(
+      typeof body?.error === "string"
+        ? body.error
+        : "Failed to submit worker profile. Please try again."
+    );
+  }
+
+  return body.worker as Worker;
 }

@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo } from "react";
 import { SearchBar } from "@/components/workers/search-bar";
 import { WorkerGrid } from "@/components/workers/worker-grid";
 import { getWorkers } from "@/services/workers";
+import { getPendingSubmissions } from "@/lib/pending-submissions";
 import { EVENTS } from "@/lib/constants";
 import type { Worker } from "@/lib/types";
 
@@ -22,10 +23,16 @@ export function WorkersDirectoryClient({
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
   const [sortBy, setSortBy] = useState("rating");
   const [allWorkers, setAllWorkers] = useState<Worker[]>(initialWorkers);
+  const [pendingWorkers, setPendingWorkers] = useState<Worker[]>([]);
+
+  useEffect(() => {
+    setPendingWorkers(getPendingSubmissions(new Set(allWorkers.map((w) => w.id))));
+  }, [allWorkers]);
 
   // Listen for WORKER_ADDED to refresh locally
   useEffect(() => {
     const handler = async () => {
+      setPendingWorkers(getPendingSubmissions(new Set(allWorkers.map((w) => w.id))));
       try {
         const data = await getWorkers();
         setAllWorkers(data);
@@ -35,10 +42,12 @@ export function WorkersDirectoryClient({
     };
     window.addEventListener(EVENTS.WORKER_ADDED, handler);
     return () => window.removeEventListener(EVENTS.WORKER_ADDED, handler);
-  }, []);
+  }, [allWorkers]);
 
   const filteredWorkers = useMemo(() => {
-    let result = [...allWorkers];
+    const approvedIds = new Set(allWorkers.map((w) => w.id));
+    const visiblePending = pendingWorkers.filter((w) => !approvedIds.has(w.id));
+    let result = [...visiblePending, ...allWorkers];
 
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase();

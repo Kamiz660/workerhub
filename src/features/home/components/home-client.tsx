@@ -10,6 +10,7 @@ import { useGeolocation } from "@/hooks/use-geolocation";
 import { EVENTS } from "@/lib/constants";
 import { trackMetaConversion } from "@/lib/meta-tracker";
 import { useLanguage } from "@/context/language-context";
+import { getPendingSubmissions } from "@/lib/pending-submissions";
 import type { Worker } from "@/lib/types";
 import { X } from "lucide-react";
 
@@ -59,8 +60,36 @@ export function HomeClient({
     return immediate.workers;
   }, [isDefaultQuery, initialWorkers, immediate.workers]);
 
-  const workers =
+  const serverWorkers =
     remoteResult?.key === queryKey ? remoteResult.workers : baseWorkers;
+  const [pendingWorkers, setPendingWorkers] = useState<Worker[]>([]);
+
+  useEffect(() => {
+    const approvedIds = new Set(serverWorkers.map((w) => w.id));
+    setPendingWorkers(getPendingSubmissions(approvedIds));
+  }, [serverWorkers]);
+
+  const workers = useMemo(() => {
+    const approvedIds = new Set(serverWorkers.map((w) => w.id));
+    const loc = locationQuery.trim().toLowerCase();
+    const job = jobQuery.trim().toLowerCase();
+
+    const visiblePending = pendingWorkers.filter((w) => {
+      if (approvedIds.has(w.id)) return false;
+      const matchLoc = !loc || w.location.toLowerCase().includes(loc);
+      const matchJob =
+        !job ||
+        w.name.toLowerCase().includes(job) ||
+        w.profession.toLowerCase().includes(job) ||
+        w.category.toLowerCase().includes(job) ||
+        w.services.some((s) => s.toLowerCase().includes(job)) ||
+        (w.bio ? w.bio.toLowerCase().includes(job) : false);
+      return matchLoc && matchJob;
+    });
+
+    return [...visiblePending, ...serverWorkers];
+  }, [serverWorkers, pendingWorkers, locationQuery, jobQuery]);
+
   const isLoading = isSyncing && workers.length === 0;
 
   // ─── Animated Placeholder State ───
@@ -146,6 +175,7 @@ export function HomeClient({
   useEffect(() => {
     const handler = () => {
       invalidateWorkerCache();
+      setPendingWorkers(getPendingSubmissions(new Set(serverWorkers.map((w) => w.id))));
       const freshImmediate = getImmediateSearchWorkers(locationQuery, jobQuery);
       if (freshImmediate.workers.length === 0) setIsSyncing(true);
       syncWorkers(

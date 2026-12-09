@@ -32,7 +32,7 @@ export async function generateMetadata({
 
 export default async function WorkersPage({ searchParams }: WorkersPageProps) {
   const { search = "", category = "all" } = await searchParams;
-  const { workers } = await getAllWorkersServer(true);
+  const { workers } = await getAllWorkersServer(false);
   const qualifyingPages = getQualifyingTradeLocationPairs(workers);
 
   return (

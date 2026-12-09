@@ -22,10 +22,11 @@ export interface Worker {
   bio: string;
   services: string[];
   languages?: string[];
+  status?: "pending" | "approved" | "rejected";
   verified: boolean;
   available: boolean;
   phone: string;
-  email: string;
+  email?: string;
   image: string;
 }
 

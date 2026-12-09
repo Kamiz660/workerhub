@@ -26,7 +26,7 @@ interface ServiceLocationPageProps {
 
 export async function generateStaticParams() {
   try {
-    const { workers } = await getAllWorkersServer(true);
+    const { workers } = await getAllWorkersServer(false);
     return getQualifyingTradeLocationPairs(workers).map((pair) => ({
       trade: pair.trade.slug,
       location: pair.locationSlug,
@@ -41,7 +41,7 @@ export async function generateMetadata({
   params,
 }: ServiceLocationPageProps): Promise<Metadata> {
   const { trade: tradeSlug, location: locationSlug } = await params;
-  const { workers } = await getAllWorkersServer(true);
+  const { workers } = await getAllWorkersServer(false);
   const qualifying = getQualifyingTradeLocationPairs(workers).find(
     (pair) =>
       pair.trade.slug === tradeSlug.toLowerCase() &&
@@ -78,7 +78,7 @@ export default async function ServiceLocationPage({
   params,
 }: ServiceLocationPageProps) {
   const { trade: tradeSlug, location: locationSlug } = await params;
-  const { workers } = await getAllWorkersServer(true);
+  const { workers } = await getAllWorkersServer(false);
   const allQualifying = getQualifyingTradeLocationPairs(workers);
 
   const current = allQualifying.find(

@@ -381,19 +381,21 @@ export function WorkerProfileClient({
                   </h2>
 
                   <div className="grid sm:grid-cols-3 gap-3 text-xs sm:text-sm">
-                    <div className="bg-slate-50 border border-slate-200/70 p-4 rounded-xl space-y-1">
-                      <div className="font-bold text-slate-900 flex items-center gap-1.5">
-                        <BadgeCheck className="h-4 w-4 text-primary" />
-                        <span>
-                          {language === "en" ? "Phone Verified" : "നമ്പർ പരിശോധിച്ചു"}
-                        </span>
+                    {worker.verified && (
+                      <div className="bg-slate-50 border border-slate-200/70 p-4 rounded-xl space-y-1">
+                        <div className="font-bold text-slate-900 flex items-center gap-1.5">
+                          <BadgeCheck className="h-4 w-4 text-primary" />
+                          <span>
+                            {language === "en" ? "Phone Verified" : "നമ്പർ പരിശോധിച്ചു"}
+                          </span>
+                        </div>
+                        <p className="text-slate-600 text-xs leading-relaxed">
+                          {language === "en"
+                            ? "Contact information verified for direct client connection."
+                            : "നേരിട്ടുള്ള ആശയവിനിമയത്തിനായി നമ്പർ സ്ഥിരീകരിച്ചു."}
+                        </p>
                       </div>
-                      <p className="text-slate-600 text-xs leading-relaxed">
-                        {language === "en"
-                          ? "Contact information verified for direct client connection."
-                          : "നേരിട്ടുള്ള ആശയവിനിമയത്തിനായി നമ്പർ സ്ഥിരീകരിച്ചു."}
-                      </p>
-                    </div>
+                    )}
 
                     <div className="bg-slate-50 border border-slate-200/70 p-4 rounded-xl space-y-1">
                       <div className="font-bold text-slate-900 flex items-center gap-1.5">
@@ -625,14 +627,16 @@ export function WorkerProfileClient({
                           : "നേരിട്ട് വിളിക്കാം - കമ്മീഷൻ ഇല്ല"}
                       </span>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
-                      <span>
-                        {language === "en"
-                          ? "Verified phone & local credentials"
-                          : "പരിശോധിച്ച ഫോൺ നമ്പർ"}
-                      </span>
-                    </div>
+                    {worker.verified && (
+                      <div className="flex items-center gap-2">
+                        <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+                        <span>
+                          {language === "en"
+                            ? "Verified phone & local credentials"
+                            : "പരിശോധിച്ച ഫോൺ നമ്പർ"}
+                        </span>
+                      </div>
+                    )}
                     <div className="flex items-center gap-2">
                       <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
                       <span>
