@@ -25,7 +25,7 @@
 - **Meta Pixel + Conversions API (CAPI) Tracking**:
   - Deduplicated dual-channel conversion tracking (`ViewContent`, `Search`, `Contact`) with zero customer PII and server-side token isolation (`/api/meta-capi`). `META_TEST_EVENT_CODE` in Vercel is scoped to `preview` only so `production` sends live conversion traffic.
 - **Koothattukulam Validation Focus & Verified Live Service Providers (`src/data/workers.ts`)**:
-  - `w25` Vishnu Sajeevan, `w26` Ken Mathew, `w27` Sajeev P K, `w28` Ashu, `w29` Aneesh Paulose, `w30` Abhilash (`rating: 0`, `reviewCount: 0`, `jobsCompleted: 0`, `hourlyRate: null`, `languages` spoken, real phone numbers and services).
+  - `w25` Vishnu Sajeevan, `w26` Ken Mathew, `w27` Sajeev P K, `w28` Ashu, `w29` Aneesh Paulose, `w30` Abhilash George (`rating: 0`, `reviewCount: 0`, `jobsCompleted: 0`, `hourlyRate: null`, `languages` spoken, real phone numbers and services).
 - **Worker Profile Page, Header Logo Reset, Bilingual UI, & Onboarding Funnel**:
   - `WorkerProfileClient`, `#header-logo` `<Link href="/">` with `EVENTS.RESET_HOME`, 4-step `AddWorkerModal` with draft recovery, `AuthDialog`, and `LanguageProvider` (`EN / അ`).
 

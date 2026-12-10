@@ -197,7 +197,7 @@ export const workers: Worker[] = [
   },
   {
     id: "w30",
-    name: "Abhilash",
+    name: "Abhilash George",
     profession: "Electrician & Plumber",
     category: "electrician",
     rating: 0,
