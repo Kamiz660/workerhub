@@ -78,7 +78,7 @@ describe("Contact Utilities", () => {
 
     it("verifies the exact default message wording", () => {
       expect(DEFAULT_WHATSAPP_MESSAGE).toBe(
-        "Hi, I found you on WorkerHub and I'm interested in your services. I'd like to know more."
+        "Hi, I found you on WorkerHub (https://workerhub.kazeren.com) and I'm interested in your services. I'd like to know more."
       );
     });
 

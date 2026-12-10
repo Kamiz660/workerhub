@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { EVENTS, GOOGLE_FORM_FEEDBACK_URL } from "@/lib/constants";
 import { useLanguage } from "@/context/language-context";
-import { getWhatsAppShareUrl, shareWorkerHub } from "@/lib/share";
+import { DEFAULT_SHARE_URL, getWhatsAppShareUrl, shareWorkerHub } from "@/lib/share";
 import { PwaInstallPrompt } from "@/components/shared/pwa-install-prompt";
 
 /**
@@ -24,7 +24,7 @@ import { PwaInstallPrompt } from "@/components/shared/pwa-install-prompt";
 export function MobileCtaBanner() {
   const { t, language } = useLanguage();
   const [copied, setCopied] = useState(false);
-  const [shareUrl, setShareUrl] = useState("https://workerhub.in");
+  const [shareUrl, setShareUrl] = useState(DEFAULT_SHARE_URL);
   const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {

@@ -3,6 +3,7 @@ import type { Language } from "@/context/language-context";
 export type ShareOutcome = "shared" | "copied" | "cancelled" | "failed";
 
 const SHARE_TITLE = "WorkerHub - Local Workers Directory";
+export const DEFAULT_SHARE_URL = "https://workerhub.kazeren.com";
 
 /** Localized pre-filled share copy used for both WhatsApp and Web Share. */
 export function getShareText(language: Language): string {
@@ -16,7 +17,7 @@ export function getShareUrl(): string {
   if (typeof window !== "undefined" && window.location?.origin) {
     return window.location.origin;
   }
-  return "https://workerhub.in";
+  return DEFAULT_SHARE_URL;
 }
 
 /** Build a WhatsApp deep link without recipient so user can pick self or a group. */
