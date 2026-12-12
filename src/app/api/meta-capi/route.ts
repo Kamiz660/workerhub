@@ -1,16 +1,128 @@
+import { createHash } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
+
+const ALLOWED_EVENTS = new Set(["ViewContent", "Search", "Contact"]);
+const ALLOWED_CUSTOM_KEYS = ["content_name", "content_category", "search_string"] as const;
+const MAX_CUSTOM_VALUE_LEN = 80;
+
+function safeDecodeHeader(raw: string | null): string {
+  if (!raw) return "";
+  try {
+    return decodeURIComponent(raw).trim();
+  } catch {
+    return raw.trim();
+  }
+}
+
+/**
+ * Normalize and SHA-256 hash Vercel edge geo headers according to Meta CAPI spec.
+ * Returns undefined if unavailable or placeholder so empty fields are never sent.
+ */
+function normalizeAndHashGeo(
+  raw: string | null,
+  mode: "alnum" | "country" = "alnum"
+): string | undefined {
+  const decoded = safeDecodeHeader(raw);
+  if (!decoded || decoded.toLowerCase() === "unknown") return undefined;
+
+  const normalized =
+    mode === "country"
+      ? decoded.toLowerCase().replace(/[^a-z]/g, "")
+      : decoded.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+
+  if (!normalized) return undefined;
+  if (mode === "country" && normalized.length !== 2) return undefined;
+
+  return createHash("sha256").update(normalized, "utf8").digest("hex");
+}
+
+function isAllowedEventSourceUrl(rawUrl: unknown, requestOrigin: string): rawUrl is string {
+  if (typeof rawUrl !== "string" || !rawUrl.trim() || rawUrl.length > 500) {
+    return false;
+  }
+
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    return false;
+  }
+
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+    return false;
+  }
+
+  const allowedOrigins = new Set<string>([requestOrigin]);
+  const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/+$/, "");
+  if (configuredSiteUrl) {
+    try {
+      allowedOrigins.add(new URL(configuredSiteUrl).origin);
+    } catch {
+      // Ignore malformed env
+    }
+  }
+  if (process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim()) {
+    allowedOrigins.add(`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL.trim()}`);
+  }
+  if (process.env.VERCEL_URL?.trim()) {
+    allowedOrigins.add(`https://${process.env.VERCEL_URL.trim()}`);
+  }
+
+  return allowedOrigins.has(parsed.origin);
+}
+
+function sanitizeCustomData(raw: unknown): Record<string, string> {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return {};
+  }
+
+  const record = raw as Record<string, unknown>;
+  const cleaned: Record<string, string> = {};
+
+  for (const key of ALLOWED_CUSTOM_KEYS) {
+    const val = record[key];
+    if (typeof val === "string") {
+      const trimmed = val.trim().slice(0, MAX_CUSTOM_VALUE_LEN);
+      if (trimmed) {
+        cleaned[key] = trimmed;
+      }
+    }
+  }
+
+  return cleaned;
+}
 
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { eventName, eventId, customData, eventSourceUrl } = body;
+    const { eventName, eventId, customData, eventSourceUrl } = body ?? {};
 
-    if (!eventName || !eventId) {
+    if (typeof eventName !== "string" || !ALLOWED_EVENTS.has(eventName)) {
       return NextResponse.json(
-        { error: "Missing eventName or eventId" },
+        { error: "Invalid eventName" },
         { status: 400 }
       );
     }
+
+    if (typeof eventId !== "string" || !eventId.trim() || eventId.length > 128) {
+      return NextResponse.json(
+        { error: "Invalid eventId" },
+        { status: 400 }
+      );
+    }
+
+    let validatedSourceUrl: string | undefined;
+    if (eventSourceUrl !== undefined) {
+      if (!isAllowedEventSourceUrl(eventSourceUrl, request.nextUrl.origin)) {
+        return NextResponse.json(
+          { error: "Invalid eventSourceUrl" },
+          { status: 400 }
+        );
+      }
+      validatedSourceUrl = eventSourceUrl;
+    }
+
+    const sanitizedCustomData = sanitizeCustomData(customData);
 
     const pixelId = process.env.NEXT_PUBLIC_META_PIXEL_ID || "1382744028249618";
     const accessToken = process.env.META_CONVERSIONS_API_TOKEN;
@@ -37,26 +149,36 @@ export async function POST(request: NextRequest) {
     const fbp = request.cookies.get("_fbp")?.value;
     const fbc = request.cookies.get("_fbc")?.value;
 
+    // Extract Vercel edge geolocation headers (zero customer PII) and hash per Meta CAPI spec
+    const ct = normalizeAndHashGeo(request.headers.get("x-vercel-ip-city"));
+    const st = normalizeAndHashGeo(request.headers.get("x-vercel-ip-country-region"));
+    const zp = normalizeAndHashGeo(request.headers.get("x-vercel-ip-postal-code"));
+    const country = normalizeAndHashGeo(request.headers.get("x-vercel-ip-country"), "country");
+
     const userData: Record<string, string> = {};
     if (clientIp) userData.client_ip_address = clientIp;
     if (userAgent) userData.client_user_agent = userAgent;
     if (fbp) userData.fbp = fbp;
     if (fbc) userData.fbc = fbc;
+    if (ct) userData.ct = ct;
+    if (st) userData.st = st;
+    if (zp) userData.zp = zp;
+    if (country) userData.country = country;
 
     const eventPayload: Record<string, unknown> = {
       event_name: eventName,
       event_time: Math.floor(Date.now() / 1000),
-      event_id: eventId,
+      event_id: eventId.trim(),
       action_source: "website",
       user_data: userData,
     };
 
-    if (eventSourceUrl) {
-      eventPayload.event_source_url = eventSourceUrl;
+    if (validatedSourceUrl) {
+      eventPayload.event_source_url = validatedSourceUrl;
     }
 
-    if (customData && typeof customData === "object" && Object.keys(customData).length > 0) {
-      eventPayload.custom_data = customData;
+    if (Object.keys(sanitizedCustomData).length > 0) {
+      eventPayload.custom_data = sanitizedCustomData;
     }
 
     const metaRequestBody: Record<string, unknown> = {
@@ -90,7 +212,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    return NextResponse.json({ success: true, eventId, metaResponse: responseData });
+    return NextResponse.json({ success: true, eventId: eventId.trim(), metaResponse: responseData });
   } catch (err) {
     if (process.env.NODE_ENV === "development") {
       console.error("[Meta CAPI] Handler error:", err);
