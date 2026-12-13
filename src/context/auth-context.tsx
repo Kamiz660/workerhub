@@ -64,7 +64,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const handleSignup = async (name: string, email: string, password: string) => {
     const result = await signUp({ name, email, password });
-    if (result.success) {
+    if (result.success && !result.requiresConfirmation) {
       setUser(result.user);
     }
     return result;

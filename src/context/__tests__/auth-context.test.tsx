@@ -137,4 +137,53 @@ describe("AuthContext", () => {
 
     expect(screen.getByTestId("user-info")).toHaveTextContent("Logged Out");
   });
+
+  it("does not set a logged-in user when signup requires email confirmation", async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(null);
+    vi.mocked(signUp).mockResolvedValue({
+      success: true,
+      requiresConfirmation: true,
+      message: "Account created. Please check your email to confirm your account before logging in.",
+    });
+
+    render(
+      <AuthProvider>
+        <TestConsumer />
+      </AuthProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("user-info")).toHaveTextContent("Logged Out");
+    });
+
+    await act(async () => {
+      screen.getByText("Trigger Signup").click();
+    });
+
+    expect(screen.getByTestId("user-info")).toHaveTextContent("Logged Out");
+  });
+
+  it("sets user state on signup when an active session is returned", async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(null);
+    vi.mocked(signUp).mockResolvedValue({
+      success: true,
+      user: { id: "uuid-2", email: "bob@example.com", name: "Bob", role: "user" },
+    });
+
+    render(
+      <AuthProvider>
+        <TestConsumer />
+      </AuthProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("user-info")).toHaveTextContent("Logged Out");
+    });
+
+    await act(async () => {
+      screen.getByText("Trigger Signup").click();
+    });
+
+    expect(screen.getByTestId("user-info")).toHaveTextContent("Bob (bob@example.com)");
+  });
 });

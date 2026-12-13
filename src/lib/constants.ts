@@ -6,6 +6,7 @@ export const EVENTS = {
   OPEN_ADD_WORKER_MODAL: "open-add-worker-modal",
   WORKER_ADDED: "worker-added",
   RESET_HOME: "reset-home",
+  AREA_REQUEST_SUBMITTED: "area-request-submitted",
 } as const;
 
 /**

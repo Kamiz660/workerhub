@@ -148,6 +148,62 @@ describe("POST /api/workers security", () => {
     expect(res.status).toBe(400);
   });
 
+  it("rejects phone numbers containing alphabetic characters", async () => {
+    const req = makeJsonRequest({
+      name: "Bad Phone",
+      phone: "abc9847012345",
+      category: "plumber",
+      location: "Koothattukulam",
+    });
+
+    const res = await POST(req);
+    expect(res.status).toBe(400);
+  });
+
+  it("accepts formatted phone numbers up to 20 characters", async () => {
+    const mockSingle = vi.fn().mockResolvedValue({
+      data: {
+        id: "db-uuid-2",
+        name: "Formatted Phone",
+        profession: "Plumber",
+        category: "plumber",
+        rating: 0,
+        reviewCount: 0,
+        location: "Koothattukulam",
+        experience: null,
+        jobsCompleted: 0,
+        hourlyRate: null,
+        bio: "",
+        services: ["General Plumber Services"],
+        verified: false,
+        available: true,
+        image: "",
+        status: "pending",
+      },
+      error: null,
+    });
+    const mockInsertSelect = vi.fn(() => ({ single: mockSingle }));
+    const mockInsert = vi.fn(() => ({ select: mockInsertSelect }));
+    const mockDupLimit = vi.fn().mockResolvedValue({ data: [], error: null });
+    const mockDupOr = vi.fn(() => ({ limit: mockDupLimit }));
+    const mockDupEq = vi.fn(() => ({ or: mockDupOr }));
+    const mockDupSelect = vi.fn(() => ({ eq: mockDupEq }));
+    mockFrom.mockImplementation(() => ({
+      select: mockDupSelect,
+      insert: mockInsert,
+    }));
+
+    const req = makeJsonRequest({
+      name: "Formatted Phone",
+      phone: "+91 (98470) 12345",
+      category: "plumber",
+      location: "Koothattukulam",
+    });
+
+    const res = await POST(req);
+    expect(res.status).toBe(201);
+  });
+
   it("returns 429 when atomic IP rate limit is exceeded", async () => {
     mockRpc.mockResolvedValueOnce({ data: false, error: null });
 

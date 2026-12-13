@@ -516,3 +516,8 @@ export function buildLandingPageJsonLd(
     },
   };
 }
+
+/** Serialize JSON-LD safely for inline <script> tags by escaping `<`. */
+export function safeJsonLdStringify(data: unknown): string {
+  return JSON.stringify(data).replace(/</g, "\\u003c");
+}

@@ -161,4 +161,60 @@ describe("signUp", () => {
     // Assert no profile insert was attempted
     expect(supabase.from).not.toHaveBeenCalled();
   });
+
+  it("returns requiresConfirmation without profile insert or signOut when session is null", async () => {
+    vi.mocked(supabase.auth.signUp).mockResolvedValue({
+      data: {
+        user: { id: "uuid-3", email: "pending@example.com" },
+        session: null,
+      },
+      error: null,
+    } as any);
+
+    const result = await signUp({
+      name: "Pending User",
+      email: "pending@example.com",
+      password: "securepass",
+    });
+
+    expect(result).toEqual({
+      success: true,
+      requiresConfirmation: true,
+      message:
+        "Account created. Please check your email to confirm your account before logging in.",
+    });
+    expect(supabase.from).not.toHaveBeenCalled();
+    expect(supabase.auth.signOut).not.toHaveBeenCalled();
+  });
+
+  it("treats 23505 profile conflict as success when DB trigger already created profile", async () => {
+    const mockInsert = vi.fn().mockResolvedValue({
+      error: { code: "23505", message: "duplicate key value violates unique constraint" },
+    });
+    vi.mocked(supabase.auth.signUp).mockResolvedValue({
+      data: {
+        user: { id: "uuid-4", email: "trigger@example.com" },
+        session: {},
+      },
+      error: null,
+    } as any);
+    vi.mocked(supabase.from).mockReturnValue({ insert: mockInsert } as any);
+
+    const result = await signUp({
+      name: "Trigger User",
+      email: "trigger@example.com",
+      password: "securepass",
+    });
+
+    expect(supabase.auth.signOut).not.toHaveBeenCalled();
+    expect(result).toEqual({
+      success: true,
+      user: {
+        id: "uuid-4",
+        email: "trigger@example.com",
+        name: "Trigger User",
+        role: "user",
+      },
+    });
+  });
 });

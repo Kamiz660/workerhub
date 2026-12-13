@@ -3,11 +3,13 @@ import { notFound } from "next/navigation";
 import { WorkerProfileClient } from "@/features/workers/components/worker-profile-client";
 import { getWorkerByIdServer } from "@/services/workers-server";
 import { getReviewsByWorkerId } from "@/services/workers";
+import type { Review, Worker } from "@/lib/types";
 import {
   buildBreadcrumbJsonLd,
   buildWorkerJsonLd,
   getSiteUrl,
   getTradeByCategory,
+  safeJsonLdStringify,
 } from "@/lib/seo";
 
 export const revalidate = 3600;
@@ -70,29 +72,59 @@ export default async function WorkerProfilePage({
     notFound();
   }
 
-  const reviews = await getReviewsByWorkerId(worker.id);
+  let reviews: Review[] = [];
+  let reviewsError = false;
+
+  try {
+    reviews = await getReviewsByWorkerId(worker.id);
+  } catch (err) {
+    console.error(`[WorkerProfilePage] Failed to load reviews for "${worker.id}":`, err);
+    reviewsError = true;
+  }
+
+  const effectiveReviewCount = reviews.length;
+  const effectiveRating =
+    effectiveReviewCount > 0
+      ? Number(
+          (
+            reviews.reduce((sum, review) => sum + review.rating, 0) /
+            effectiveReviewCount
+          ).toFixed(1)
+        )
+      : 0;
+
+  const hydratedWorker: Worker = {
+    ...worker,
+    rating: effectiveRating,
+    reviewCount: effectiveReviewCount,
+  };
+
   const siteUrl = getSiteUrl();
 
   const breadcrumbItems = [
     { name: "Home", url: siteUrl },
     { name: "Workers", url: `${siteUrl}/workers` },
-    { name: worker.name, url: `${siteUrl}/workers/${worker.id}` },
+    { name: hydratedWorker.name, url: `${siteUrl}/workers/${hydratedWorker.id}` },
   ];
 
-  const workerJsonLd = buildWorkerJsonLd(worker, siteUrl);
+  const workerJsonLd = buildWorkerJsonLd(hydratedWorker, siteUrl);
   const breadcrumbJsonLd = buildBreadcrumbJsonLd(breadcrumbItems);
 
   return (
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(workerJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLdStringify(workerJsonLd) }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLdStringify(breadcrumbJsonLd) }}
       />
-      <WorkerProfileClient initialWorker={worker} initialReviews={reviews} />
+      <WorkerProfileClient
+        initialWorker={hydratedWorker}
+        initialReviews={reviews}
+        initialReviewsError={reviewsError}
+      />
     </>
   );
 }

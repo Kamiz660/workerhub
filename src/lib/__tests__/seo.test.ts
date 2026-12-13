@@ -5,6 +5,7 @@ import {
   buildWorkerJsonLd,
   buildLandingPageJsonLd,
   MIN_WORKERS_FOR_LANDING_PAGE,
+  safeJsonLdStringify,
 } from "@/lib/seo";
 import { workers as seedWorkers } from "@/data/workers";
 import type { Worker } from "@/lib/types";
@@ -133,5 +134,13 @@ describe("Server worker data strict production failure handling", () => {
     await expect(getWorkerByIdServer("w25", true)).rejects.toThrow(
       /Failed to load worker "w25" from Supabase in production/
     );
+  });
+
+  it("escapes < as \\u003c in JSON-LD serialization to prevent </script> XSS", () => {
+    const serialized = safeJsonLdStringify({
+      name: "Bob</script><script>alert(1)</script>",
+    });
+    expect(serialized).not.toContain("</script>");
+    expect(serialized).toContain("\\u003c/script>");
   });
 });

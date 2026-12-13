@@ -48,6 +48,7 @@ export function AuthDialog({
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [confirmationMessage, setConfirmationMessage] = useState<string | null>(null);
 
   useEffect(() => {
     if (open) {
@@ -64,6 +65,7 @@ export function AuthDialog({
     setShowPassword(false);
     setSubmitting(false);
     setError(null);
+    setConfirmationMessage(null);
   };
 
   const handleOpenChange = (isOpen: boolean) => {
@@ -76,6 +78,7 @@ export function AuthDialog({
   const toggleMode = () => {
     setMode((prev) => (prev === "login" ? "signup" : "login"));
     setError(null);
+    setConfirmationMessage(null);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -83,6 +86,7 @@ export function AuthDialog({
     if (submitting) return;
 
     setError(null);
+    setConfirmationMessage(null);
     setSubmitting(true);
 
     try {
@@ -97,8 +101,12 @@ export function AuthDialog({
       } else {
         const result = await signup(name, email, password);
         if (result.success) {
-          onSuccess?.();
-          handleOpenChange(false);
+          if (result.requiresConfirmation) {
+            setConfirmationMessage(result.message);
+          } else {
+            onSuccess?.();
+            handleOpenChange(false);
+          }
         } else {
           setError(result.error);
         }
@@ -273,6 +281,16 @@ export function AuthDialog({
                   className="bg-red-50 border border-red-200 text-red-700 text-xs px-3.5 py-2.5 rounded-xl font-medium"
                 >
                   {error}
+                </div>
+              )}
+
+              {confirmationMessage && (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs px-3.5 py-2.5 rounded-xl font-medium"
+                >
+                  {confirmationMessage}
                 </div>
               )}
 

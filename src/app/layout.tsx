@@ -11,6 +11,7 @@ import {
   buildOrganizationJsonLd,
   buildWebSiteJsonLd,
   getSiteUrl,
+  safeJsonLdStringify,
 } from "@/lib/seo";
 
 const geist = Geist({
@@ -87,11 +88,11 @@ export default function RootLayout({
         </noscript>
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
+          dangerouslySetInnerHTML={{ __html: safeJsonLdStringify(organizationJsonLd) }}
         />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(webSiteJsonLd) }}
+          dangerouslySetInnerHTML={{ __html: safeJsonLdStringify(webSiteJsonLd) }}
         />
       </head>
       <body className="min-h-full flex flex-col font-sans bg-[#fcfdfd] text-slate-900">

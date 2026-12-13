@@ -182,4 +182,12 @@ export const en = {
     iosGuide: "In Safari, tap Share at the bottom, then choose \"Add to Home Screen\".",
     dismissAriaLabel: "Dismiss home screen shortcut suggestion",
   },
+  areaRequest: {
+    heading: "Want WorkerHub in your area?",
+    placeholder: "Your area or location",
+    submitBtn: "Yes!",
+    success: "Thanks! We'll keep your area in mind.",
+    errorGeneric: "Could not save your request. Please try again.",
+    errorInvalid: "Please enter a valid town, locality, or PIN code.",
+  },
 };

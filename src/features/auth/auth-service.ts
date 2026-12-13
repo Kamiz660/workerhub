@@ -16,6 +16,13 @@ type SignUpInput = {
 type SignUpSuccess = {
   success: true;
   user: UserProfile;
+  requiresConfirmation?: false;
+};
+
+type SignUpConfirmationRequired = {
+  success: true;
+  requiresConfirmation: true;
+  message: string;
 };
 
 type SignUpFailure = {
@@ -23,7 +30,7 @@ type SignUpFailure = {
   error: string;
 };
 
-type SignUpResult = SignUpSuccess | SignUpFailure;
+type SignUpResult = SignUpSuccess | SignUpConfirmationRequired | SignUpFailure;
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -58,13 +65,22 @@ export async function signUp(input: SignUpInput): Promise<SignUpResult> {
     return { success: false, error: "Something went wrong. Please try again." };
   }
 
+  if (!data.session) {
+    return {
+      success: true,
+      requiresConfirmation: true,
+      message:
+        "Account created. Please check your email to confirm your account before logging in.",
+    };
+  }
+
   const { error: profileError } = await supabase.from("profiles").insert({
     id: user.id,
     name: input.name,
     role: "user",
   });
 
-  if (profileError) {
+  if (profileError && profileError.code !== "23505") {
     await supabase.auth.signOut();
     return {
       success: false,

@@ -154,4 +154,39 @@ describe("AuthDialog", () => {
       expect(handleOpenChange).toHaveBeenCalledWith(false);
     });
   });
+
+  it("stays open and displays confirmation notice when signup requires email confirmation", async () => {
+    const user = userEvent.setup();
+    const handleOpenChange = vi.fn();
+    const handleSuccess = vi.fn();
+    const confirmationText =
+      "Account created. Please check your email to confirm your account before logging in.";
+    mockSignup.mockResolvedValue({
+      success: true,
+      requiresConfirmation: true,
+      message: confirmationText,
+    });
+
+    render(
+      <AuthDialog
+        open={true}
+        onOpenChange={handleOpenChange}
+        onSuccess={handleSuccess}
+        initialMode="signup"
+      />
+    );
+
+    await user.type(screen.getByLabelText("Full Name"), "Bob");
+    await user.type(screen.getByLabelText("Email Address"), "bob@example.com");
+    await user.type(screen.getByLabelText("Password"), "securepass");
+
+    await user.click(screen.getByRole("button", { name: "Create Account" }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("status")).toHaveTextContent(confirmationText);
+    });
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(handleSuccess).not.toHaveBeenCalled();
+    expect(handleOpenChange).not.toHaveBeenCalledWith(false);
+  });
 });

@@ -16,6 +16,7 @@ import {
   buildLandingPageJsonLd,
   getQualifyingTradeLocationPairs,
   getSiteUrl,
+  safeJsonLdStringify,
 } from "@/lib/seo";
 
 export const revalidate = 3600;
@@ -137,11 +138,11 @@ export default async function ServiceLocationPage({
     <div className="bg-[#f5f8fc] min-h-screen">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLdStringify(breadcrumbJsonLd) }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(collectionJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLdStringify(collectionJsonLd) }}
       />
 
       {/* Header Banner */}

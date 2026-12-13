@@ -12,6 +12,10 @@ import {
   getWorkers as apiGetWorkers,
   getWorkerById as apiGetWorkerById,
   searchWorkers as apiSearchWorkers,
+  getReviewsByWorkerId as apiGetReviewsByWorkerId,
+  hasUserReviewedWorker as apiHasUserReviewedWorker,
+  addReview as apiAddReview,
+  type InsertReviewInput,
 } from "@/lib/workers-api";
 import { workers as localSeedWorkers, categories, reviews } from "@/data/workers";
 import type { Worker, CategoryInfo, Review } from "@/lib/types";
@@ -79,6 +83,18 @@ interface CacheEntry {
 
 const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
 const SUPABASE_TIMEOUT_MS = 1500;
+const REVIEWS_TIMEOUT_MS = 5000;
+
+function isSupabaseConfigured(): boolean {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
+  return Boolean(
+    url &&
+      key &&
+      !url.includes("placeholder-url.supabase.co") &&
+      !key.includes("placeholder-anon-key")
+  );
+}
 
 // Caches only store data that was verified/merged with a successful Supabase response.
 // Failed or timed-out network calls must never mark local-only results as fresh cache.
@@ -329,7 +345,30 @@ export async function searchWorkers(
   return searchPromise;
 }
 
-/** Get all reviews for a specific worker (static mock data for now). */
+/** Get all reviews for a specific worker from Supabase. */
 export async function getReviewsByWorkerId(workerId: string): Promise<Review[]> {
-  return reviews.filter((r) => r.workerId === workerId);
+  if (!isSupabaseConfigured()) {
+    return reviews.filter((r) => r.workerId === workerId);
+  }
+
+  try {
+    return await withTimeout(apiGetReviewsByWorkerId(workerId), REVIEWS_TIMEOUT_MS);
+  } catch (err) {
+    console.error(`[workers-service] Failed to load reviews for "${workerId}":`, err);
+    throw err;
+  }
+}
+
+/** Check whether the currently authenticated user has already reviewed this worker. */
+export async function hasUserReviewedWorker(workerId: string): Promise<boolean> {
+  if (!isSupabaseConfigured()) {
+    return false;
+  }
+
+  return withTimeout(apiHasUserReviewedWorker(workerId), REVIEWS_TIMEOUT_MS);
+}
+
+/** Submit a new customer review for a worker. */
+export async function submitReview(input: InsertReviewInput): Promise<Review> {
+  return apiAddReview(input);
 }

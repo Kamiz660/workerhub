@@ -39,21 +39,37 @@ import { AuthDialog } from "@/components/shared/auth-dialog";
 import { getTelLink, getWhatsAppLink } from "@/lib/contact";
 import { trackMetaConversion } from "@/lib/meta-tracker";
 import { trackClarityEvent } from "@/lib/clarity";
+import {
+  getReviewsByWorkerId,
+  hasUserReviewedWorker,
+  submitReview,
+} from "@/services/workers";
 
 interface WorkerProfileClientProps {
   initialWorker: Worker;
   initialReviews: Review[];
+  initialReviewsError?: boolean;
 }
 
 export function WorkerProfileClient({
   initialWorker,
   initialReviews,
+  initialReviewsError = false,
 }: WorkerProfileClientProps) {
   const { t, language } = useLanguage();
   const { user } = useAuth();
   const router = useRouter();
   const [worker] = useState<Worker>(initialWorker);
-  const [reviews] = useState<Review[]>(initialReviews);
+  const [reviews, setReviews] = useState<Review[]>(initialReviews);
+  const [reviewsError, setReviewsError] = useState<boolean>(initialReviewsError);
+  const [retryingReviews, setRetryingReviews] = useState<boolean>(false);
+  const [hasReviewed, setHasReviewed] = useState<boolean>(false);
+  const [reviewRating, setReviewRating] = useState<number>(0);
+  const [reviewComment, setReviewComment] = useState<string>("");
+  const [reviewHp, setReviewHp] = useState<string>("");
+  const [isSubmittingReview, setIsSubmittingReview] = useState<boolean>(false);
+  const [reviewSubmitError, setReviewSubmitError] = useState<string | null>(null);
+  const [reviewSubmitSuccess, setReviewSubmitSuccess] = useState<boolean>(false);
   const [authDialogOpen, setAuthDialogOpen] = useState(false);
 
   // Report Profile Modal state
@@ -84,6 +100,132 @@ export function WorkerProfileClient({
     );
   }
 
+  useEffect(() => {
+    let active = true;
+
+    async function refreshReviews() {
+      try {
+        const freshReviews = await getReviewsByWorkerId(worker.id);
+        if (active) {
+          setReviews((prev) =>
+            prev.length === 0 && freshReviews.length === 0 ? prev : freshReviews
+          );
+          setReviewsError(false);
+        }
+      } catch {
+        if (active) {
+          setReviewsError(true);
+        }
+      }
+    }
+
+    refreshReviews();
+
+    return () => {
+      active = false;
+    };
+  }, [worker.id]);
+
+  useEffect(() => {
+    let active = true;
+
+    if (!user) {
+      setHasReviewed(false);
+      return;
+    }
+
+    async function checkReviewed() {
+      try {
+        const reviewed = await hasUserReviewedWorker(worker.id);
+        if (active) {
+          setHasReviewed(reviewed);
+        }
+      } catch {
+        // Non-blocking: DB unique constraint still protects duplicate submits
+      }
+    }
+
+    checkReviewed();
+
+    return () => {
+      active = false;
+    };
+  }, [worker.id, user]);
+
+  const handleRetryLoadReviews = async () => {
+    setRetryingReviews(true);
+    try {
+      const freshReviews = await getReviewsByWorkerId(worker.id);
+      setReviews(freshReviews);
+      setReviewsError(false);
+    } catch {
+      setReviewsError(true);
+    } finally {
+      setRetryingReviews(false);
+    }
+  };
+
+  const handleReviewSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isSubmittingReview) return;
+
+    setReviewSubmitError(null);
+    setReviewSubmitSuccess(false);
+
+    if (reviewRating < 1 || reviewRating > 5) {
+      setReviewSubmitError(
+        language === "en"
+          ? "Please select a star rating."
+          : "ദയവായി സ്റ്റാർ റേറ്റിംഗ് തിരഞ്ഞെടുക്കുക."
+      );
+      return;
+    }
+
+    const trimmedComment = reviewComment.trim();
+    if (trimmedComment.length < 10) {
+      setReviewSubmitError(
+        language === "en"
+          ? "Please write at least 10 characters."
+          : "ദയവായി കുറഞ്ഞത് 10 അക്ഷരങ്ങളെങ്കിലും എഴുതുക."
+      );
+      return;
+    }
+
+    setIsSubmittingReview(true);
+    try {
+      const created = await submitReview({
+        workerId: worker.id,
+        rating: reviewRating,
+        comment: trimmedComment,
+        hp_website: reviewHp,
+      });
+      setReviews((prev) => [created, ...prev]);
+      setReviewsError(false);
+      setHasReviewed(true);
+      setReviewSubmitSuccess(true);
+      setReviewRating(0);
+      setReviewComment("");
+      setReviewHp("");
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : language === "en"
+          ? "Could not submit review. Please try again."
+          : "റിവ്യൂ സമർപ്പിക്കാനായില്ല. വീണ്ടും ശ്രമിക്കുക.";
+      if (msg.toLowerCase().includes("already reviewed")) {
+        setHasReviewed(true);
+      }
+      setReviewSubmitError(msg);
+    } finally {
+      setIsSubmittingReview(false);
+    }
+  };
+
+  const displayRating =
+    reviews.length > 0
+      ? reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length
+      : worker.rating;
   const handleReportSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!reportReason.trim()) return;
@@ -464,10 +606,10 @@ export function WorkerProfileClient({
                           : "തദ്ദേശവാസികളുടെ പരിശോധിച്ച അഭിപ്രായങ്ങൾ"}
                       </p>
                     </div>
-                    {reviews.length > 0 && worker.rating > 0 && (
+                    {reviews.length > 0 && displayRating > 0 && (
                       <div className="text-right">
                         <div className="text-2xl font-black text-slate-900 leading-none">
-                          {worker.rating.toFixed(1)}
+                          {displayRating.toFixed(1)}
                         </div>
                         <div className="text-[11px] font-semibold text-slate-500 mt-0.5">
                           out of 5.0
@@ -476,7 +618,7 @@ export function WorkerProfileClient({
                     )}
                   </div>
 
-                  {!user && (
+                  {!user ? (
                     <div className="mb-6 p-3.5 sm:p-4 rounded-xl bg-slate-50 border border-slate-200/70 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-600">
                       <div className="flex items-center gap-2">
                         <ShieldCheck className="h-4 w-4 text-primary shrink-0" />
@@ -498,9 +640,152 @@ export function WorkerProfileClient({
                           : "റിവ്യൂ നൽകാൻ ലോഗിൻ ചെയ്യുക"}
                       </Button>
                     </div>
+                  ) : reviewSubmitSuccess ? (
+                    <div
+                      role="status"
+                      className="mb-6 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-xs sm:text-sm text-emerald-800 font-medium flex items-center gap-2.5"
+                    >
+                      <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+                      <span>
+                        {language === "en"
+                          ? "Thank you! Your review has been published."
+                          : "നന്ദി! നിങ്ങളുടെ റിവ്യൂ ചേർത്തിട്ടുണ്ട്."}
+                      </span>
+                    </div>
+                  ) : hasReviewed ? (
+                    <div className="mb-6 p-3.5 sm:p-4 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center gap-2.5 text-xs text-slate-600 font-medium">
+                      <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+                      <span>
+                        {language === "en"
+                          ? "You have already reviewed this worker."
+                          : "നിങ്ങൾ ഇതിനകം ഈ തൊഴിലാളിക്ക് റിവ്യൂ നൽകിയിട്ടുണ്ട്."}
+                      </span>
+                    </div>
+                  ) : (
+                    <form
+                      onSubmit={handleReviewSubmit}
+                      className="mb-6 p-4 sm:p-5 rounded-xl bg-slate-50/80 border border-slate-200/80 space-y-4"
+                      id="review-form"
+                    >
+                      <input
+                        type="text"
+                        name="hp_website"
+                        value={reviewHp}
+                        onChange={(e) => setReviewHp(e.target.value)}
+                        tabIndex={-1}
+                        autoComplete="off"
+                        className="hidden"
+                        aria-hidden="true"
+                      />
+
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-slate-800">
+                          {language === "en" ? "Write a Review" : "അഭിപ്രായം എഴുതുക"}
+                        </span>
+                        <div className="flex items-center gap-1" role="group" aria-label={language === "en" ? "Your Rating" : "റേറ്റിംഗ് നൽകുക"}>
+                          {[1, 2, 3, 4, 5].map((star) => (
+                            <button
+                              key={star}
+                              type="button"
+                              onClick={() => setReviewRating(star)}
+                              aria-label={`Rate ${star} ${star === 1 ? "star" : "stars"}`}
+                              aria-pressed={reviewRating === star}
+                              className="h-11 w-11 sm:h-9 sm:w-9 flex items-center justify-center rounded-lg hover:bg-amber-50 transition-colors cursor-pointer"
+                            >
+                              <Star
+                                className={`h-5 w-5 transition-colors ${
+                                  star <= reviewRating
+                                    ? "text-amber-400 fill-amber-400"
+                                    : "text-slate-300"
+                                }`}
+                              />
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div>
+                        <textarea
+                          value={reviewComment}
+                          onChange={(e) => setReviewComment(e.target.value)}
+                          placeholder={
+                            language === "en"
+                              ? "Share your experience with this worker (10 to 500 characters)..."
+                              : "ഈ തൊഴിലാളിയുടെ സേവനത്തെക്കുറിച്ചുള്ള നിങ്ങളുടെ അനുഭവം എഴുതുക..."
+                          }
+                          rows={3}
+                          maxLength={500}
+                          disabled={isSubmittingReview}
+                          aria-label={language === "en" ? "Review comment" : "അഭിപ്രായം"}
+                          className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary resize-none leading-relaxed"
+                        />
+                        <div className="mt-1 flex items-center justify-between text-[11px] text-slate-400">
+                          <span>
+                            {language === "en" ? "Minimum 10 characters" : "കുറഞ്ഞത് 10 അക്ഷരങ്ങൾ"}
+                          </span>
+                          <span>{reviewComment.trim().length}/500</span>
+                        </div>
+                      </div>
+
+                      {reviewSubmitError && (
+                        <div
+                          role="alert"
+                          className="bg-red-50 border border-red-200 text-red-700 text-xs px-3 py-2 rounded-lg font-medium"
+                        >
+                          {reviewSubmitError}
+                        </div>
+                      )}
+
+                      <div className="flex justify-end">
+                        <Button
+                          type="submit"
+                          disabled={isSubmittingReview}
+                          className="h-11 sm:h-9 px-5 bg-primary hover:bg-primary/90 text-white text-xs font-bold rounded-lg cursor-pointer w-full sm:w-auto"
+                          id="submit-review-btn"
+                        >
+                          {isSubmittingReview ? (
+                            <>
+                              <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
+                              {language === "en" ? "Submitting..." : "സമർപ്പിക്കുന്നു..."}
+                            </>
+                          ) : language === "en" ? (
+                            "Submit Review"
+                          ) : (
+                            "റിവ്യൂ സമർപ്പിക്കുക"
+                          )}
+                        </Button>
+                      </div>
+                    </form>
                   )}
 
-                  {reviews.length > 0 ? (
+                  {reviewsError ? (
+                    <div
+                      role="alert"
+                      className="text-center py-6 px-4 border border-red-200 rounded-xl bg-red-50/70 space-y-3"
+                    >
+                      <p className="text-xs sm:text-sm text-red-700 font-medium">
+                        {language === "en"
+                          ? "Could not load reviews right now."
+                          : "അഭിപ്രായങ്ങൾ ഇപ്പോൾ ലോഡ് ചെയ്യാനായില്ല."}
+                      </p>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={handleRetryLoadReviews}
+                        disabled={retryingReviews}
+                        className="h-9 px-4 text-xs font-semibold border-red-200 text-red-700 hover:bg-red-100/70 cursor-pointer"
+                      >
+                        {retryingReviews
+                          ? language === "en"
+                            ? "Retrying..."
+                            : "ശ്രമിക്കുന്നു..."
+                          : language === "en"
+                          ? "Retry"
+                          : "വീണ്ടും ശ്രമിക്കുക"}
+                      </Button>
+                    </div>
+                  ) : reviews.length > 0 ? (
                     <div className="space-y-5">
                       {reviews.map((review) => (
                         <div

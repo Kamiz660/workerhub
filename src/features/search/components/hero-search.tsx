@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
 import { trackMetaConversion } from "@/lib/meta-tracker";
+import { AreaRequestForm } from "@/components/shared/area-request-form";
 
 const categoriesList = [
   { id: "electrician", icon: "🔌" },
@@ -27,15 +28,6 @@ const categoriesList = [
   { id: "welder", icon: "🔥" },
 ];
 
-const popularTownsEn = [
-  "Koothattukulam", "Muvattupuzha", "Piravom", "Thodupuzha", "Perumbavoor", "Kolenchery",
-];
-
-const popularTownsMl = [
-  "കൂത്താട്ടുകുളം", "മൂവാറ്റുപുഴ", "പിറവം", "തൊടുപുഴ", "പെരുമ്പാവൂർ", "കോലഞ്ചേരി",
-];
-
-const activeTowns = ["koothattukulam", "കൂത്താട്ടുകുളം"];
 const activeCategories = ["electrician", "plumber"];
 
 interface HeroSearchProps {
@@ -83,7 +75,6 @@ export function MobileHeroSearch({
   const jobDropdownRef = useRef<HTMLDivElement>(null);
   const lastDropdownClosedAt = useRef(0);
 
-  const towns = language === "en" ? popularTownsEn : popularTownsMl;
   const locationExamples = language === "en" ? locationExamplesEn : locationExamplesMl;
   const jobExamples = language === "en" ? jobExamplesEn : jobExamplesMl;
 
@@ -108,10 +99,10 @@ export function MobileHeroSearch({
         setShowJobDropdown(false);
       }
     }
-    document.addEventListener("pointerdown", handleClickOutside);
+    document.addEventListener("pointerdown", handleClickOutside, true);
     document.addEventListener("keydown", handleKeyDown);
     return () => {
-      document.removeEventListener("pointerdown", handleClickOutside);
+      document.removeEventListener("pointerdown", handleClickOutside, true);
       document.removeEventListener("keydown", handleKeyDown);
     };
   }, [setShowLocationDropdown, setShowJobDropdown]);
@@ -166,12 +157,25 @@ export function MobileHeroSearch({
                 setShowJobDropdown(false);
                 setShowLocationDropdown(true);
               }}
+              onPointerDown={(e) => {
+                if (showLocationDropdown) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  if (typeof document !== "undefined" && document.activeElement instanceof HTMLElement) {
+                    document.activeElement.blur();
+                  }
+                  setShowLocationDropdown(false);
+                } else {
+                  setShowJobDropdown(false);
+                  setShowLocationDropdown(true);
+                }
+              }}
               onFocus={() => {
                 setShowJobDropdown(false);
                 setShowLocationDropdown(true);
               }}
               placeholder=" "
-              className="w-full bg-white border border-gray-200/90 focus:border-primary/50 focus:ring-2 focus:ring-primary/20 rounded-xl pl-11 pr-[145px] py-3.5 text-sm font-semibold text-gray-900 outline-none transition-all shadow-sm"
+              className="w-full bg-white border border-gray-200/90 focus:border-primary/50 focus:ring-2 focus:ring-primary/20 rounded-xl pl-11 pr-[156px] py-3.5 text-sm font-semibold text-gray-900 outline-none transition-all shadow-sm"
               autoComplete="off"
             />
             {!locationQuery && (
@@ -195,17 +199,23 @@ export function MobileHeroSearch({
                 setShowJobDropdown(false);
                 setShowLocationDropdown((prev) => !prev);
               }}
-              className="absolute right-[120px] top-0 bottom-0 w-9 text-gray-400 hover:text-gray-600 active:text-primary transition-colors cursor-pointer flex items-center justify-center z-30"
+              onClick={(e) => {
+                if (e.detail === 0) {
+                  setShowJobDropdown(false);
+                  setShowLocationDropdown((prev) => !prev);
+                }
+              }}
+              className="absolute right-[128px] top-0 bottom-0 w-8 text-gray-400 hover:text-gray-600 active:text-primary transition-colors cursor-pointer flex items-center justify-center z-30"
               aria-label="Toggle Location List"
               aria-expanded={showLocationDropdown}
               aria-haspopup="listbox"
               aria-controls="mobile-location-dropdown-list"
             >
-              {showLocationDropdown ? (
-                <ChevronUp className="h-4.5 w-4.5" />
-              ) : (
-                <ChevronDown className="h-4.5 w-4.5" />
-              )}
+              <ChevronDown
+                className={`h-4.5 w-4.5 pointer-events-none transition-transform duration-150 ${
+                  showLocationDropdown ? "rotate-180 text-primary" : ""
+                }`}
+              />
             </button>
 
             {/* Current Location Capsule */}
@@ -217,6 +227,7 @@ export function MobileHeroSearch({
                 if (typeof document !== "undefined" && document.activeElement instanceof HTMLElement) {
                   document.activeElement.blur();
                 }
+                setShowLocationDropdown(false);
                 onGetCurrentLocation();
               }}
               disabled={isLocating}
@@ -227,66 +238,18 @@ export function MobileHeroSearch({
 
             {/* Location Suggestions Dropdown */}
             {showLocationDropdown && (
-              (() => {
-                const filteredTowns = locationQuery.trim()
-                  ? towns.filter(t => t.toLowerCase().includes(locationQuery.toLowerCase()))
-                  : towns;
-                if (filteredTowns.length === 0) return null;
-                return (
-                  <div 
-                    id="mobile-location-dropdown-list"
-                    role="listbox"
-                    onPointerDown={(e) => e.stopPropagation()}
-                    className="absolute top-[105%] left-0 right-0 w-full bg-slate-50/98 border border-primary/20 rounded-xl shadow-xl z-50 overflow-hidden max-h-52 overflow-y-auto mt-1 transition-opacity duration-150 ease-out motion-reduce:transition-none
-                    [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-slate-200/80 [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-slate-300">
-                    {filteredTowns.map((town) => {
-                      const isAvailable = activeTowns.includes(town.toLowerCase());
-                      if (isAvailable) {
-                        return (
-                          <button
-                            key={town}
-                            role="option"
-                            aria-selected={locationQuery.toLowerCase() === town.toLowerCase()}
-                            type="button"
-                            onClick={(e) => {
-                              e.preventDefault();
-                              e.stopPropagation();
-                              lastDropdownClosedAt.current = Date.now();
-                              if (typeof document !== "undefined" && document.activeElement instanceof HTMLElement) {
-                                document.activeElement.blur();
-                              }
-                              setLocationQuery(town);
-                              setShowLocationDropdown(false);
-                            }}
-                            onPointerDown={(e) => e.stopPropagation()}
-                            className="w-full text-left px-4 py-2.5 hover:bg-primary/10 transition-colors text-xs font-bold text-gray-900 border-b border-gray-100 last:border-b-0 flex items-center justify-between cursor-pointer"
-                          >
-                            <span className="flex items-center gap-2">
-                              <MapPin className="h-3.5 w-3.5 text-primary" /> {town}
-                            </span>
-                            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.7)] flex-shrink-0 mr-1" title={language === "en" ? "Available" : "ലഭ്യമാണ്"} />
-                          </button>
-                        );
-                      }
-                      return (
-                        <div
-                          key={town}
-                          role="option"
-                          aria-disabled="true"
-                          className="w-full text-left px-4 py-2.5 text-xs font-semibold text-zinc-500 border-b border-zinc-100 last:border-b-0 flex items-center justify-between bg-zinc-50/90 select-none cursor-not-allowed grayscale"
-                        >
-                          <span className="flex items-center gap-2 text-zinc-500">
-                            <MapPin className="h-3.5 w-3.5 text-zinc-400" /> {town}
-                          </span>
-                          <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-zinc-200/90 text-zinc-600">
-                            {language === "en" ? "Coming Soon" : "ഉടൻ വരും"}
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                );
-              })()
+              <div
+                id="mobile-location-dropdown-list"
+                role="region"
+                aria-label={t("areaRequest.heading")}
+                onPointerDown={(e) => e.stopPropagation()}
+                className="absolute top-[105%] left-0 right-0 w-full bg-white border border-slate-200 rounded-xl shadow-lg z-50 max-h-80 overflow-y-auto mt-1 transition-opacity duration-150 ease-out motion-reduce:transition-none"
+              >
+                <AreaRequestForm
+                  variant="dropdown"
+                  onClose={() => setShowLocationDropdown(false)}
+                />
+              </div>
             )}
           </div>
         </div>
@@ -474,7 +437,6 @@ export function DesktopHeroSearch({
   const jobDropdownRef = useRef<HTMLDivElement>(null);
   const lastDropdownClosedAt = useRef(0);
 
-  const towns = language === "en" ? popularTownsEn : popularTownsMl;
   const locationExamples = language === "en" ? locationExamplesEn : locationExamplesMl;
   const jobExamples = language === "en" ? jobExamplesEn : jobExamplesMl;
   const isMinimized = isLocating || locationQuery.trim() !== "";
@@ -500,10 +462,10 @@ export function DesktopHeroSearch({
         setShowJobDropdown(false);
       }
     }
-    document.addEventListener("pointerdown", handleClickOutside);
+    document.addEventListener("pointerdown", handleClickOutside, true);
     document.addEventListener("keydown", handleKeyDown);
     return () => {
-      document.removeEventListener("pointerdown", handleClickOutside);
+      document.removeEventListener("pointerdown", handleClickOutside, true);
       document.removeEventListener("keydown", handleKeyDown);
     };
   }, [setShowLocationDropdown, setShowJobDropdown]);
@@ -552,6 +514,19 @@ export function DesktopHeroSearch({
                     setShowJobDropdown(false);
                     setShowLocationDropdown(true);
                   }}
+                  onPointerDown={(e) => {
+                    if (showLocationDropdown) {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      if (typeof document !== "undefined" && document.activeElement instanceof HTMLElement) {
+                        document.activeElement.blur();
+                      }
+                      setShowLocationDropdown(false);
+                    } else {
+                      setShowJobDropdown(false);
+                      setShowLocationDropdown(true);
+                    }
+                  }}
                   onFocus={() => {
                     setShowJobDropdown(false);
                     setShowLocationDropdown(true);
@@ -583,6 +558,12 @@ export function DesktopHeroSearch({
                     setShowJobDropdown(false);
                     setShowLocationDropdown((prev) => !prev);
                   }}
+                  onClick={(e) => {
+                    if (e.detail === 0) {
+                      setShowJobDropdown(false);
+                      setShowLocationDropdown((prev) => !prev);
+                    }
+                  }}
                   className={`absolute top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors p-1 cursor-pointer flex items-center justify-center z-20 ${
                     isMinimized ? "right-11" : "right-[130px]"
                   }`}
@@ -591,11 +572,11 @@ export function DesktopHeroSearch({
                   aria-haspopup="listbox"
                   aria-controls="desktop-location-dropdown-list"
                 >
-                  {showLocationDropdown ? (
-                    <ChevronUp className="h-4 w-4" />
-                  ) : (
-                    <ChevronDown className="h-4 w-4" />
-                  )}
+                  <ChevronDown
+                    className={`h-4 w-4 pointer-events-none transition-transform duration-150 ${
+                      showLocationDropdown ? "rotate-180 text-primary" : ""
+                    }`}
+                  />
                 </button>
 
                 {/* Current Location Capsule / Icon */}
@@ -607,6 +588,7 @@ export function DesktopHeroSearch({
                     if (typeof document !== "undefined" && document.activeElement instanceof HTMLElement) {
                       document.activeElement.blur();
                     }
+                    setShowLocationDropdown(false);
                     onGetCurrentLocation();
                   }}
                   disabled={isLocating}
@@ -638,65 +620,19 @@ export function DesktopHeroSearch({
 
               {/* Location Suggestions */}
               {showLocationDropdown && (
-                (() => {
-                  const filteredTowns = locationQuery.trim()
-                    ? towns.filter(t => t.toLowerCase().includes(locationQuery.toLowerCase()))
-                    : towns;
-                  if (filteredTowns.length === 0) return null;
-                  return (
-                    <div 
-                      id="desktop-location-dropdown-list"
-                      role="listbox"
-                      onPointerDown={(e) => e.stopPropagation()}
-                      className="absolute top-[105%] left-0 right-0 bg-slate-50/98 border border-primary/20 rounded-xl shadow-xl overflow-hidden max-h-52 overflow-y-auto z-50 mt-1 transition-opacity duration-150 ease-out motion-reduce:transition-none
-                      [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-slate-200/80 [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-slate-300">
-                    {filteredTowns.map((town) => {
-                      const isAvailable = activeTowns.includes(town.toLowerCase());
-                      if (isAvailable) {
-                        return (
-                          <button
-                            key={town}
-                            role="option"
-                            aria-selected={locationQuery.toLowerCase() === town.toLowerCase()}
-                            type="button"
-                            onPointerDown={(e) => {
-                              e.preventDefault();
-                              e.stopPropagation();
-                              if (typeof document !== "undefined" && document.activeElement instanceof HTMLElement) {
-                                document.activeElement.blur();
-                              }
-                              setLocationQuery(town);
-                              setShowLocationDropdown(false);
-                            }}
-                            className="w-full text-left px-4 py-2.5 hover:bg-primary/10 transition-colors text-sm font-bold text-gray-900 border-b border-gray-100 last:border-b-0 flex items-center justify-between cursor-pointer"
-                          >
-                            <span className="flex items-center gap-2">
-                              <MapPin className="h-3.5 w-3.5 text-primary" /> {town}
-                            </span>
-                            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.7)] flex-shrink-0 mr-1" title={language === "en" ? "Available" : "ലഭ്യമാണ്"} />
-                          </button>
-                        );
-                      }
-                      return (
-                        <div
-                          key={town}
-                          role="option"
-                          aria-disabled="true"
-                          className="w-full text-left px-4 py-2.5 text-sm font-semibold text-zinc-500 border-b border-zinc-100 last:border-b-0 flex items-center justify-between bg-zinc-50/90 select-none cursor-not-allowed grayscale"
-                        >
-                          <span className="flex items-center gap-2 text-zinc-500">
-                            <MapPin className="h-3.5 w-3.5 text-zinc-400" /> {town}
-                          </span>
-                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-zinc-200/90 text-zinc-600">
-                            {language === "en" ? "Coming Soon" : "ഉടൻ വരും"}
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                );
-              })()
-            )}
+                <div
+                  id="desktop-location-dropdown-list"
+                  role="region"
+                  aria-label={t("areaRequest.heading")}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  className="absolute top-[105%] left-0 right-0 bg-white border border-slate-200 rounded-xl shadow-lg max-h-80 overflow-y-auto z-50 mt-1 transition-opacity duration-150 ease-out motion-reduce:transition-none"
+                >
+                  <AreaRequestForm
+                    variant="dropdown"
+                    onClose={() => setShowLocationDropdown(false)}
+                  />
+                </div>
+              )}
           </div>
 
           {/* Field 2: Job/Profession */}

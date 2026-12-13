@@ -182,4 +182,12 @@ export const ml = {
     iosGuide: "സഫാരിയിൽ താഴെയുള്ള Share ബട്ടൺ അമർത്തി 'Add to Home Screen' തിരഞ്ഞെടുക്കുക.",
     dismissAriaLabel: "ഇത് മറയ്ക്കുക",
   },
+  areaRequest: {
+    heading: "നിങ്ങളുടെ സ്ഥലത്തും WorkerHub വേണോ?",
+    placeholder: "നിങ്ങളുടെ സ്ഥലം അല്ലെങ്കിൽ പിൻ കോഡ്",
+    submitBtn: "വേണം!",
+    success: "നന്ദി! നിങ്ങളുടെ സ്ഥലം ഞങ്ങൾ പരിഗണിക്കുന്നതാണ്.",
+    errorGeneric: "അഭ്യർത്ഥന സേവ് ചെയ്യാനായില്ല. ദയവായി വീണ്ടും ശ്രമിക്കുക.",
+    errorInvalid: "ദയവായി സാധുവായ സ്ഥലമോ പിൻ കോഡോ നൽകുക.",
+  },
 };

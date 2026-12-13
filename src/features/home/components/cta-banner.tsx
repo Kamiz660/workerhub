@@ -17,6 +17,7 @@ import { EVENTS, GOOGLE_FORM_FEEDBACK_URL } from "@/lib/constants";
 import { useLanguage } from "@/context/language-context";
 import { DEFAULT_SHARE_URL, getWhatsAppShareUrl, shareWorkerHub } from "@/lib/share";
 import { PwaInstallPrompt } from "@/components/shared/pwa-install-prompt";
+import { AreaRequestForm } from "@/components/shared/area-request-form";
 
 /**
  * Mobile Dual CTA Banner
@@ -83,6 +84,9 @@ export function MobileCtaBanner() {
           </div>
         </div>
       </div>
+
+      {/* Mobile Area Expansion Request (Above Feedback Strip) */}
+      <AreaRequestForm variant="card" />
 
       {/* Mobile Feedback Strip (Platform Suggestions) */}
       <a
