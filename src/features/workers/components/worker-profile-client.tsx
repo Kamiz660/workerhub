@@ -38,6 +38,7 @@ import { useAuth } from "@/context/auth-context";
 import { AuthDialog } from "@/components/shared/auth-dialog";
 import { getTelLink, getWhatsAppLink } from "@/lib/contact";
 import { trackMetaConversion } from "@/lib/meta-tracker";
+import { trackClarityEvent } from "@/lib/clarity";
 
 interface WorkerProfileClientProps {
   initialWorker: Worker;
@@ -67,6 +68,21 @@ export function WorkerProfileClient({
       content_category: worker.category,
     });
   }, [worker.profession, worker.category]);
+
+  function handleContactClick(method: "phone" | "whatsapp") {
+    trackMetaConversion("Contact", {
+      content_name: method === "phone" ? "phone_call" : "whatsapp",
+      content_category: worker.category,
+    });
+    trackClarityEvent(
+      method === "phone" ? "contact_phone" : "contact_whatsapp",
+      {
+        workerId: worker.id,
+        workerName: worker.name,
+        surface: "worker_profile",
+      }
+    );
+  }
 
   const handleReportSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -582,12 +598,7 @@ export function WorkerProfileClient({
                     {telLink && (
                       <a
                         href={telLink}
-                        onClick={() => {
-                          trackMetaConversion("Contact", {
-                            content_name: "phone_call",
-                            content_category: worker.category,
-                          });
-                        }}
+                        onClick={() => handleContactClick("phone")}
                         className="w-full relative inline-flex items-center justify-center bg-primary hover:bg-primary/90 text-white font-bold h-12 px-6 rounded-xl shadow-xs hover:shadow-md transition-all active:scale-[0.98] cursor-pointer text-sm sm:text-base"
                         id="desktop-sidebar-call-btn"
                       >
@@ -601,12 +612,7 @@ export function WorkerProfileClient({
                         href={whatsAppLink}
                         target="_blank"
                         rel="noopener noreferrer"
-                        onClick={() => {
-                          trackMetaConversion("Contact", {
-                            content_name: "whatsapp",
-                            content_category: worker.category,
-                          });
-                        }}
+                        onClick={() => handleContactClick("whatsapp")}
                         className="w-full relative inline-flex items-center justify-center bg-emerald-600 hover:bg-emerald-700 text-white font-bold h-12 px-6 rounded-xl shadow-xs hover:shadow-md transition-all active:scale-[0.98] cursor-pointer text-sm sm:text-base"
                         id="desktop-sidebar-whatsapp-btn"
                       >
@@ -680,12 +686,7 @@ export function WorkerProfileClient({
         {telLink && (
           <a
             href={telLink}
-            onClick={() => {
-              trackMetaConversion("Contact", {
-                content_name: "phone_call",
-                content_category: worker.category,
-              });
-            }}
+            onClick={() => handleContactClick("phone")}
             className="flex-1 relative inline-flex items-center justify-center bg-primary hover:bg-primary/90 text-white font-bold h-12 px-4 rounded-xl text-sm shadow-sm active:scale-[0.98] transition-all whitespace-nowrap cursor-pointer"
             id="profile-contact-btn-mobile"
           >
@@ -699,12 +700,7 @@ export function WorkerProfileClient({
             href={whatsAppLink}
             target="_blank"
             rel="noopener noreferrer"
-            onClick={() => {
-              trackMetaConversion("Contact", {
-                content_name: "whatsapp",
-                content_category: worker.category,
-              });
-            }}
+            onClick={() => handleContactClick("whatsapp")}
             className="inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold h-12 px-5 rounded-xl shadow-sm active:scale-[0.98] transition-all shrink-0 whitespace-nowrap cursor-pointer text-sm"
             title="WhatsApp"
             id="profile-whatsapp-btn-mobile"

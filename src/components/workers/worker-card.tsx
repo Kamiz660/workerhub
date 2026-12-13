@@ -5,6 +5,7 @@ import { MapPin, BadgeCheck, Phone, MessageCircle, ChevronRight, Languages, Cloc
 import { Card } from "@/components/ui/card";
 import { getTelLink, getWhatsAppLink } from "@/lib/contact";
 import { trackMetaConversion } from "@/lib/meta-tracker";
+import { trackClarityEvent } from "@/lib/clarity";
 import type { Worker } from "@/lib/types";
 import { useLanguage } from "@/context/language-context";
 
@@ -50,6 +51,16 @@ export function WorkerCard({ worker }: WorkerCardProps) {
   const whatsAppLink = getWhatsAppLink(worker.phone);
   const isPending = worker.status === "pending";
 
+  const trackCardEvent = (
+    eventName: "worker_clicked" | "contact_phone" | "contact_whatsapp"
+  ) => {
+    trackClarityEvent(eventName, {
+      workerId: worker.id,
+      workerName: displayName,
+      surface: "worker_card",
+    });
+  };
+
   const avatarBox = (
     <div className="relative flex-shrink-0 group/avatar">
       <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-50 to-indigo-100/70 border-2 border-primary/20 text-primary font-extrabold text-xl flex items-center justify-center shadow-xs group-hover/avatar:border-primary transition-all">
@@ -74,7 +85,11 @@ export function WorkerCard({ worker }: WorkerCardProps) {
           {isPending ? (
             avatarBox
           ) : (
-            <Link href={`/workers/${worker.id}`} className="flex-shrink-0">
+            <Link
+              href={`/workers/${worker.id}`}
+              onClick={() => trackCardEvent("worker_clicked")}
+              className="flex-shrink-0"
+            >
               {avatarBox}
             </Link>
           )}
@@ -88,7 +103,11 @@ export function WorkerCard({ worker }: WorkerCardProps) {
                   </h3>
                 </div>
               ) : (
-                <Link href={`/workers/${worker.id}`} className="flex items-center justify-between gap-1.5 group/name transition-colors">
+                <Link
+                  href={`/workers/${worker.id}`}
+                  onClick={() => trackCardEvent("worker_clicked")}
+                  className="flex items-center justify-between gap-1.5 group/name transition-colors"
+                >
                   <h3 className="font-bold text-gray-900 text-lg leading-snug tracking-tight group-hover/name:text-primary transition-colors truncate">
                     {displayName}
                   </h3>
@@ -185,6 +204,7 @@ export function WorkerCard({ worker }: WorkerCardProps) {
                     content_name: "phone_call",
                     content_category: worker.category,
                   });
+                  trackCardEvent("contact_phone");
                 }}
                 className="inline-flex items-center justify-center gap-2 bg-primary hover:bg-primary/90 text-white font-bold text-sm py-2.5 px-3 rounded-xl shadow-xs hover:shadow-md transition-all active:scale-95 cursor-pointer"
                 id={`call-btn-${worker.id}`}
@@ -201,6 +221,7 @@ export function WorkerCard({ worker }: WorkerCardProps) {
                     content_name: "whatsapp",
                     content_category: worker.category,
                   });
+                  trackCardEvent("contact_whatsapp");
                 }}
                 className="inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm py-2.5 px-3 rounded-xl shadow-xs hover:shadow-md transition-all active:scale-95 cursor-pointer"
                 id={`whatsapp-btn-${worker.id}`}
