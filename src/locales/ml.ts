@@ -56,6 +56,11 @@ export const ml = {
     popularSearches: "പ്രധാന സേവനങ്ങൾ:",
     allServices: "എല്ലാ സേവനങ്ങളും",
     selectService: "സേവനം തിരഞ്ഞെടുക്കൂ...",
+    pilotLocation: "കൂത്താട്ടുകുളം",
+    livePilot: "ലൈവ് പൈലറ്റ്",
+    currentlyLive: "നിലവിൽ ലഭ്യം",
+    moreTownsSoon: "കൂടുതൽ സ്ഥലങ്ങൾ ഉടൻ വരുന്നു.",
+    inKoothattukulamConfirmed: "നിങ്ങൾ കൂത്താട്ടുകുളത്താണ്",
     trustChips: {
       verified: "വെരിഫൈഡ് തൊഴിലാളികൾ",
       direct: "നേരിട്ട് വിളിക്കാം / വാട്സ്ആപ്പ് ചെയ്യാം",
@@ -189,5 +194,6 @@ export const ml = {
     success: "നന്ദി! നിങ്ങളുടെ സ്ഥലം ഞങ്ങൾ പരിഗണിക്കുന്നതാണ്.",
     errorGeneric: "അഭ്യർത്ഥന സേവ് ചെയ്യാനായില്ല. ദയവായി വീണ്ടും ശ്രമിക്കുക.",
     errorInvalid: "ദയവായി സാധുവായ സ്ഥലമോ പിൻ കോഡോ നൽകുക.",
+    detectedNotLive: "ഈ സ്ഥലത്ത് നിലവിൽ ലഭ്യമല്ല. താഴെ നിർദ്ദേശിക്കാം:",
   },
 };

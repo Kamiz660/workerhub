@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo, useDeferredValue } from "react";
+import { useState, useEffect, useCallback, useMemo, useDeferredValue, useRef } from "react";
 import {
   searchWorkers,
   getImmediateSearchWorkers,
@@ -98,6 +98,17 @@ export function HomeClient({
   // ─── Hooks ───
   const { language } = useLanguage();
   const { isLocating, getCurrentLocation } = useGeolocation();
+  const [detectedRequestArea, setDetectedRequestArea] = useState<string | null>(null);
+  const [gpsLocationStatus, setGpsLocationStatus] = useState<
+    "in-pilot" | "outside-pilot" | null
+  >(null);
+  const gpsStatusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (gpsStatusTimerRef.current) clearTimeout(gpsStatusTimerRef.current);
+    };
+  }, []);
 
   // ─── Pilot Version Toast (Auto-dismisses after 2.5 seconds) ───
   const [showPilotToast, setShowPilotToast] = useState(false);
@@ -211,16 +222,40 @@ export function HomeClient({
   const scrollToResults = useCallback(() => {
     const el = document.getElementById("results-section");
     if (el) {
-      const top = el.getBoundingClientRect().top + window.scrollY - 80;
+      const top = Math.max(0, el.getBoundingClientRect().top + window.scrollY - 80);
       window.scrollTo({ top, behavior: "smooth" });
+    }
+  }, []);
+
+  const scrollToMobileJobDropdown = useCallback(() => {
+    setShowLocationDropdown(false);
+    setShowJobDropdown(true);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    const el = document.getElementById("job-input-mobile");
+    if (el) {
+      el.focus({ preventScroll: true });
     }
   }, []);
 
   const handleGetCurrentLocation = async () => {
     const city = await getCurrentLocation();
-    if (city) {
-      setLocationQuery(city);
+    if (!city) return;
+
+    const trimmed = city.trim();
+    if (gpsStatusTimerRef.current) clearTimeout(gpsStatusTimerRef.current);
+
+    if (trimmed.toLowerCase().includes("koothattukulam")) {
+      setDetectedRequestArea(null);
+      setGpsLocationStatus("in-pilot");
       setShowLocationDropdown(false);
+      gpsStatusTimerRef.current = setTimeout(() => {
+        setGpsLocationStatus(null);
+      }, 3000);
+    } else {
+      setDetectedRequestArea(trimmed);
+      setGpsLocationStatus("outside-pilot");
+      setShowJobDropdown(false);
+      setShowLocationDropdown(true);
     }
   };
 
@@ -246,6 +281,8 @@ export function HomeClient({
     showJobDropdown,
     setShowJobDropdown,
     isLocating,
+    detectedRequestArea,
+    gpsLocationStatus,
     onGetCurrentLocation: handleGetCurrentLocation,
     onScrollToResults: scrollToResults,
   };
@@ -257,9 +294,12 @@ export function HomeClient({
         <MobileHeroSearch {...searchProps} />
         <div className="px-4">
           <MobileCtaBanner />
-          <HowToUseMobile />
+          <HowToUseMobile onChooseWorkClick={scrollToMobileJobDropdown} />
           <MobileCategoryGrid
-            onCategorySelect={handleCategorySelect}
+            onCategorySelect={(label) => {
+              handleCategorySelect(label);
+              scrollToResults();
+            }}
             onMoreClick={() => {
               setShowJobDropdown(true);
               document.getElementById("job-input-mobile")?.focus();

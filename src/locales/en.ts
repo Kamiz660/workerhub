@@ -56,6 +56,11 @@ export const en = {
     popularSearches: "Popular searches:",
     allServices: "All Services",
     selectService: "Select a service...",
+    pilotLocation: "Koothattukulam",
+    livePilot: "Live Pilot",
+    currentlyLive: "Currently live",
+    moreTownsSoon: "More towns coming soon.",
+    inKoothattukulamConfirmed: "You're in Koothattukulam",
     trustChips: {
       verified: "Verified Professionals",
       direct: "Direct WhatsApp/Call",
@@ -189,5 +194,6 @@ export const en = {
     success: "Thanks! We'll keep your area in mind.",
     errorGeneric: "Could not save your request. Please try again.",
     errorInvalid: "Please enter a valid town, locality, or PIN code.",
+    detectedNotLive: "Not live in this area yet. Request it below:",
   },
 };

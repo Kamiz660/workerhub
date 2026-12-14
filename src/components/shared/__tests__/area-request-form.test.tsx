@@ -118,4 +118,22 @@ describe("AreaRequestForm", () => {
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(handleClose).toHaveBeenCalledTimes(1);
   });
+
+  it("prefills initialLocation and displays noticeMessage when provided", () => {
+    render(
+      <AreaRequestForm
+        variant="dropdown"
+        initialLocation="Muvattupuzha"
+        noticeMessage="Not live in this area yet. Request it below:"
+      />
+    );
+
+    const input = screen.getByPlaceholderText(
+      "Your area or location"
+    ) as HTMLInputElement;
+    expect(input.value).toBe("Muvattupuzha");
+    expect(
+      screen.getByText("Not live in this area yet. Request it below:")
+    ).toBeInTheDocument();
+  });
 });

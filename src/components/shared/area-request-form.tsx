@@ -12,6 +12,8 @@ const CONTROL_CHARS_REGEX = /[\u0000-\u001F\u007F]/;
 interface AreaRequestFormProps {
   variant?: "dropdown" | "card";
   onClose?: () => void;
+  initialLocation?: string | null;
+  noticeMessage?: string | null;
 }
 
 function getStoredAreaSubmission(): string | null {
@@ -28,15 +30,27 @@ function getStoredAreaSubmission(): string | null {
   }
 }
 
-export function AreaRequestForm({ variant = "card", onClose }: AreaRequestFormProps) {
+export function AreaRequestForm({
+  variant = "card",
+  onClose,
+  initialLocation = null,
+  noticeMessage = null,
+}: AreaRequestFormProps) {
   const { t, language } = useLanguage();
-  const [locationInput, setLocationInput] = useState("");
+  const [locationInput, setLocationInput] = useState(initialLocation || "");
   const [hpWebsite, setHpWebsite] = useState("");
   const [isFocused, setIsFocused] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submittedArea, setSubmittedArea] = useState<string | null>(null);
   const blurTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (initialLocation?.trim()) {
+      setLocationInput(initialLocation.trim());
+      setErrorMsg(null);
+    }
+  }, [initialLocation]);
 
   useEffect(() => {
     setSubmittedArea(getStoredAreaSubmission());
@@ -187,6 +201,11 @@ export function AreaRequestForm({ variant = "card", onClose }: AreaRequestFormPr
           </button>
         )}
       </div>
+      {noticeMessage && (
+        <p className="text-[11px] font-medium text-amber-800 bg-amber-50 border border-amber-200/70 rounded-lg px-2.5 py-1.5 mb-2 leading-relaxed">
+          {noticeMessage}
+        </p>
+      )}
 
       <form onSubmit={handleSubmit} noValidate>
         {/* Honeypot */}

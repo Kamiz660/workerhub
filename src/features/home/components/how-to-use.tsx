@@ -14,7 +14,11 @@ import { useLanguage } from "@/context/language-context";
  * How to Use Section
  */
 
-export function HowToUseMobile() {
+interface HowToUseMobileProps {
+  onChooseWorkClick?: () => void;
+}
+
+export function HowToUseMobile({ onChooseWorkClick }: HowToUseMobileProps) {
   const { t } = useLanguage();
 
   return (
@@ -42,14 +46,18 @@ export function HowToUseMobile() {
           </div>
 
           {/* Step 2 */}
-          <div className="flex flex-col items-center text-center flex-1 gap-1.5">
+          <button
+            type="button"
+            onClick={onChooseWorkClick}
+            className="flex flex-col items-center text-center flex-1 gap-1.5 cursor-pointer hover:opacity-85 active:scale-95 transition-all rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+          >
             <div className="w-8 h-8 rounded-full bg-emerald-50 flex items-center justify-center">
               <Briefcase className="h-4 w-4 text-emerald-600" />
             </div>
             <span className="text-[10px] font-bold text-gray-800 leading-tight">
               {t("howItWorks.step2Mobile")}
             </span>
-          </div>
+          </button>
 
           {/* Connector */}
           <div className="flex items-center pt-3.5 text-gray-300">

@@ -13,6 +13,8 @@ import {
   ChevronDown,
   ChevronUp,
   X,
+  Check,
+  CheckCircle2,
 } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
 import { trackMetaConversion } from "@/lib/meta-tracker";
@@ -33,7 +35,7 @@ const activeCategories = ["electrician", "plumber"];
 
 interface HeroSearchProps {
   locationQuery: string;
-  setLocationQuery: (value: string) => void;
+  setLocationQuery?: (value: string) => void;
   jobQuery: string;
   setJobQuery: (value: string) => void;
   showLocationDropdown: boolean;
@@ -41,12 +43,11 @@ interface HeroSearchProps {
   showJobDropdown: boolean;
   setShowJobDropdown: (value: boolean | ((prev: boolean) => boolean)) => void;
   isLocating: boolean;
+  detectedRequestArea?: string | null;
+  gpsLocationStatus?: "in-pilot" | "outside-pilot" | null;
   onGetCurrentLocation: () => void;
   onScrollToResults: () => void;
 }
-
-const locationExamplesEn = ["Koothattukulam", "Muvattupuzha", "Piravom", "Thodupuzha", "Perumbavoor"];
-const locationExamplesMl = ["കൂത്താട്ടുകുളം", "മൂവാറ്റുപുഴ", "പിറവം", "തൊടുപുഴ", "പെരുമ്പാവൂർ"];
 
 const jobExamplesEn = ["Plumber", "Electrician", "Carpenter", "Painter", "Mechanic"];
 const jobExamplesMl = ["പ്ലംബർ", "ഇലക്ട്രീഷ്യൻ", "കാർപെന്റർ", "പെയിന്റർ", "ടെക്നീഷ്യൻ"];
@@ -89,12 +90,64 @@ function RotatingPlaceholder({
   );
 }
 
+function LocationPilotDropdown({
+  onClose,
+  detectedRequestArea,
+  gpsLocationStatus,
+}: {
+  onClose: () => void;
+  detectedRequestArea?: string | null;
+  gpsLocationStatus?: "in-pilot" | "outside-pilot" | null;
+}) {
+  const { t } = useLanguage();
+
+  return (
+    <>
+      <div className="px-3.5 pt-3 pb-2.5 border-b border-slate-100 flex items-start justify-between gap-2 bg-slate-50/60">
+        <div className="flex items-start gap-2.5 min-w-0">
+          <span className="mt-0.5 w-5 h-5 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-600 flex items-center justify-center shrink-0">
+            <Check className="h-3 w-3" />
+          </span>
+          <div className="min-w-0">
+            <div className="flex items-center flex-wrap gap-1.5">
+              <span className="text-xs sm:text-sm font-bold text-slate-900">
+                {t("hero.pilotLocation")}
+              </span>
+              <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-2 py-0.5 rounded-full">
+                {t("hero.currentlyLive")}
+              </span>
+            </div>
+            <p className="text-[11px] text-slate-500 mt-0.5 leading-relaxed">
+              {t("hero.moreTownsSoon")}
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close"
+          className="w-6 h-6 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+        >
+          <X className="h-3.5 w-3.5" />
+        </button>
+      </div>
+      <AreaRequestForm
+        variant="dropdown"
+        initialLocation={detectedRequestArea}
+        noticeMessage={
+          gpsLocationStatus === "outside-pilot" && detectedRequestArea
+            ? t("areaRequest.detectedNotLive")
+            : null
+        }
+      />
+    </>
+  );
+}
+
 /**
  * Mobile Hero + Search Card
  */
 export function MobileHeroSearch({
-  locationQuery,
-  setLocationQuery,
   jobQuery,
   setJobQuery,
   showLocationDropdown,
@@ -102,6 +155,8 @@ export function MobileHeroSearch({
   showJobDropdown,
   setShowJobDropdown,
   isLocating,
+  detectedRequestArea,
+  gpsLocationStatus,
   onGetCurrentLocation,
   onScrollToResults,
 }: HeroSearchProps) {
@@ -110,7 +165,6 @@ export function MobileHeroSearch({
   const jobDropdownRef = useRef<HTMLDivElement>(null);
   const lastDropdownClosedAt = useRef(0);
 
-  const locationExamples = language === "en" ? locationExamplesEn : locationExamplesMl;
   const jobExamples = language === "en" ? jobExamplesEn : jobExamplesMl;
 
   // Handle outside clicks and keyboard navigation for dropdowns
@@ -187,45 +241,8 @@ export function MobileHeroSearch({
           </label>
           <div className="relative w-full z-30" ref={locationDropdownRef}>
             <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4.5 w-4.5 text-primary/80 z-10 pointer-events-none" />
-            <input
-              id="location-input-mobile"
-              type="text"
-              value={locationQuery}
-              onChange={(e) => {
-                setLocationQuery(e.target.value);
-                setShowJobDropdown(false);
-                setShowLocationDropdown(true);
-              }}
-              onPointerDown={(e) => {
-                if (showLocationDropdown) {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  if (typeof document !== "undefined" && document.activeElement instanceof HTMLElement) {
-                    document.activeElement.blur();
-                  }
-                  setShowLocationDropdown(false);
-                } else {
-                  setShowJobDropdown(false);
-                  setShowLocationDropdown(true);
-                }
-              }}
-              onFocus={() => {
-                setShowJobDropdown(false);
-                setShowLocationDropdown(true);
-              }}
-              placeholder=" "
-              className="w-full bg-white border border-gray-200/90 focus:border-primary/50 focus:ring-2 focus:ring-primary/20 rounded-xl pl-11 pr-[156px] py-3.5 text-sm font-semibold text-gray-900 outline-none transition-[border-color,box-shadow] shadow-sm"
-              autoComplete="off"
-            />
-            {!locationQuery && (
-              <RotatingPlaceholder
-                examples={locationExamples}
-                className="absolute left-11 top-0 bottom-0 flex items-center text-sm text-gray-400 font-medium pointer-events-none transition-[opacity,transform] duration-700 ease-in-out"
-              />
-            )}
-
-            {/* Location Dropdown toggle button */}
             <button
+              id="location-input-mobile"
               type="button"
               onPointerDown={(e) => {
                 e.preventDefault();
@@ -242,14 +259,15 @@ export function MobileHeroSearch({
                   setShowLocationDropdown((prev) => !prev);
                 }
               }}
-              className="absolute right-[128px] top-0 bottom-0 w-8 text-gray-400 hover:text-gray-600 active:text-primary transition-colors cursor-pointer flex items-center justify-center z-30"
-              aria-label="Toggle Location List"
+              className="w-full bg-white border border-gray-200/90 focus:border-primary/50 focus:ring-2 focus:ring-primary/20 rounded-xl pl-11 pr-[156px] py-3.5 text-sm font-semibold text-gray-900 text-left outline-none transition-[border-color,box-shadow] shadow-sm flex items-center cursor-pointer"
+              aria-label={`${t("hero.locationLabel")}: ${t("hero.pilotLocation")}`}
               aria-expanded={showLocationDropdown}
-              aria-haspopup="listbox"
+              aria-haspopup="dialog"
               aria-controls="mobile-location-dropdown-list"
             >
+              <span className="truncate">{t("hero.pilotLocation")}</span>
               <ChevronDown
-                className={`h-4.5 w-4.5 pointer-events-none transition-transform duration-150 ${
+                className={`h-4.5 w-4.5 text-gray-400 pointer-events-none transition-transform duration-150 absolute right-[132px] top-1/2 -translate-y-1/2 ${
                   showLocationDropdown ? "rotate-180 text-primary" : ""
                 }`}
               />
@@ -264,6 +282,7 @@ export function MobileHeroSearch({
                 if (typeof document !== "undefined" && document.activeElement instanceof HTMLElement) {
                   document.activeElement.blur();
                 }
+                setShowJobDropdown(false);
                 setShowLocationDropdown(false);
                 onGetCurrentLocation();
               }}
@@ -280,15 +299,22 @@ export function MobileHeroSearch({
                 role="region"
                 aria-label={t("areaRequest.heading")}
                 onPointerDown={(e) => e.stopPropagation()}
-                className="absolute top-[105%] left-0 right-0 w-full bg-white border border-slate-200 rounded-xl shadow-lg z-50 max-h-80 overflow-y-auto mt-1 transition-opacity duration-150 ease-out motion-reduce:transition-none"
+                className="absolute top-[105%] left-0 right-0 w-full bg-white border border-slate-200 rounded-xl shadow-lg z-50 max-h-96 overflow-y-auto mt-1 transition-opacity duration-150 ease-out motion-reduce:transition-none"
               >
-                <AreaRequestForm
-                  variant="dropdown"
+                <LocationPilotDropdown
                   onClose={() => setShowLocationDropdown(false)}
+                  detectedRequestArea={detectedRequestArea}
+                  gpsLocationStatus={gpsLocationStatus}
                 />
               </div>
             )}
           </div>
+          {gpsLocationStatus === "in-pilot" && (
+            <p className="mt-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700" role="status">
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+              <span>{t("hero.inKoothattukulamConfirmed")}</span>
+            </p>
+          )}
         </div>
 
         {/* Job Field */}
@@ -436,7 +462,7 @@ export function MobileHeroSearch({
               return;
             }
             onScrollToResults();
-            const query = jobQuery.trim() || locationQuery.trim();
+            const query = jobQuery.trim() || t("hero.pilotLocation");
             if (query) {
               trackMetaConversion("Search", { search_string: query });
             }
@@ -455,8 +481,6 @@ export function MobileHeroSearch({
  * Desktop Hero + Search Section
  */
 export function DesktopHeroSearch({
-  locationQuery,
-  setLocationQuery,
   jobQuery,
   setJobQuery,
   showLocationDropdown,
@@ -464,6 +488,8 @@ export function DesktopHeroSearch({
   showJobDropdown,
   setShowJobDropdown,
   isLocating,
+  detectedRequestArea,
+  gpsLocationStatus,
   onGetCurrentLocation,
   onScrollToResults,
 }: HeroSearchProps) {
@@ -472,9 +498,7 @@ export function DesktopHeroSearch({
   const jobDropdownRef = useRef<HTMLDivElement>(null);
   const lastDropdownClosedAt = useRef(0);
 
-  const locationExamples = language === "en" ? locationExamplesEn : locationExamplesMl;
   const jobExamples = language === "en" ? jobExamplesEn : jobExamplesMl;
-  const isMinimized = isLocating || locationQuery.trim() !== "";
 
   // Handle outside clicks and keyboard navigation for dropdowns
   // Uses pointerdown (same event type as toggle buttons) so stopPropagation
@@ -539,48 +563,9 @@ export function DesktopHeroSearch({
                 1. {t("hero.locationLabel")}
               </label>
               <div className="relative w-full">
-                <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4.5 w-4.5 text-primary/80 pointer-events-none" />
-                <input
-                  id="location-input"
-                  type="text"
-                  value={locationQuery}
-                  onChange={(e) => {
-                    setLocationQuery(e.target.value);
-                    setShowJobDropdown(false);
-                    setShowLocationDropdown(true);
-                  }}
-                  onPointerDown={(e) => {
-                    if (showLocationDropdown) {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      if (typeof document !== "undefined" && document.activeElement instanceof HTMLElement) {
-                        document.activeElement.blur();
-                      }
-                      setShowLocationDropdown(false);
-                    } else {
-                      setShowJobDropdown(false);
-                      setShowLocationDropdown(true);
-                    }
-                  }}
-                  onFocus={() => {
-                    setShowJobDropdown(false);
-                    setShowLocationDropdown(true);
-                  }}
-                  placeholder=" "
-                  className={`w-full bg-white border border-gray-200/90 hover:border-gray-300 focus:border-primary/50 focus:ring-2 focus:ring-primary/20 rounded-xl pl-11 py-3.5 text-sm font-semibold text-gray-900 outline-none transition-all duration-300 shadow-md ${
-                    isMinimized ? "pr-12" : "pr-[46%]"
-                  }`}
-                  autoComplete="off"
-                />
-                {!locationQuery && (
-                  <RotatingPlaceholder
-                    examples={locationExamples}
-                    className="absolute left-11 top-0 bottom-0 flex items-center text-sm text-gray-400 font-medium pointer-events-none transition-[opacity,transform] duration-700 ease-in-out z-10"
-                  />
-                )}
-                
-                {/* Location Dropdown toggle button */}
+                <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4.5 w-4.5 text-primary/80 pointer-events-none z-10" />
                 <button
+                  id="location-input"
                   type="button"
                   onPointerDown={(e) => {
                     e.preventDefault();
@@ -597,22 +582,21 @@ export function DesktopHeroSearch({
                       setShowLocationDropdown((prev) => !prev);
                     }
                   }}
-                  className={`absolute top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors p-1 cursor-pointer flex items-center justify-center z-20 ${
-                    isMinimized ? "right-11" : "right-[130px]"
-                  }`}
-                  aria-label="Toggle Location List"
+                  className="w-full bg-white border border-gray-200/90 hover:border-gray-300 focus:border-primary/50 focus:ring-2 focus:ring-primary/20 rounded-xl pl-11 pr-18 py-3.5 text-sm font-semibold text-gray-900 text-left outline-none transition-[border-color,box-shadow] shadow-md flex items-center gap-2 cursor-pointer"
+                  aria-label={`${t("hero.locationLabel")}: ${t("hero.pilotLocation")}`}
                   aria-expanded={showLocationDropdown}
-                  aria-haspopup="listbox"
+                  aria-haspopup="dialog"
                   aria-controls="desktop-location-dropdown-list"
                 >
+                  <span className="truncate">{t("hero.pilotLocation")}</span>
                   <ChevronDown
-                    className={`h-4 w-4 pointer-events-none transition-transform duration-150 ${
+                    className={`h-4 w-4 text-gray-400 pointer-events-none transition-transform duration-150 absolute right-11 top-1/2 -translate-y-1/2 ${
                       showLocationDropdown ? "rotate-180 text-primary" : ""
                     }`}
                   />
                 </button>
 
-                {/* Current Location Capsule / Icon */}
+                {/* Compact Current Location GPS Icon */}
                 <button
                   type="button"
                   onPointerDown={(e) => {
@@ -621,35 +605,28 @@ export function DesktopHeroSearch({
                     if (typeof document !== "undefined" && document.activeElement instanceof HTMLElement) {
                       document.activeElement.blur();
                     }
+                    setShowJobDropdown(false);
                     setShowLocationDropdown(false);
                     onGetCurrentLocation();
                   }}
                   disabled={isLocating}
-                  className={`absolute right-2 top-1/2 -translate-y-1/2 inline-flex items-center justify-center bg-emerald-50 border border-emerald-200 text-emerald-600 font-bold hover:bg-emerald-100 active:scale-95 transition-all duration-300 ease-out disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer z-20 overflow-hidden ${
-                    isMinimized 
-                      ? "w-8 h-8 rounded-full p-0" 
-                      : "px-3 py-1.5 rounded-xl max-w-[44%] w-auto"
-                  }`}
-                  title={isMinimized ? t("hero.currentLocation") : undefined}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex items-center justify-center w-8 h-8 rounded-full p-0 bg-emerald-50 border border-emerald-200 text-emerald-600 hover:bg-emerald-100 active:scale-95 transition-[background-color,transform,opacity] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer z-20"
+                  title={isLocating ? t("hero.locating") : t("hero.currentLocation")}
+                  aria-label={isLocating ? t("hero.locating") : t("hero.currentLocation")}
                 >
-                  {isMinimized && (
-                    isLocating ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-600 flex-shrink-0" />
-                    ) : (
-                      <Locate className="h-3.5 w-3.5 text-emerald-600 flex-shrink-0" />
-                    )
+                  {isLocating ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-600 flex-shrink-0" />
+                  ) : (
+                    <Locate className="h-3.5 w-3.5 text-emerald-600 flex-shrink-0" />
                   )}
-                  <span 
-                    className={`transition-all duration-300 ease-out truncate font-bold text-[11px] ${
-                      isMinimized 
-                        ? "max-w-0 opacity-0" 
-                        : "max-w-[120px] opacity-100"
-                    }`}
-                  >
-                    {isLocating ? t("hero.locating") : t("hero.currentLocation")}
-                  </span>
                 </button>
               </div>
+              {gpsLocationStatus === "in-pilot" && (
+                <p className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 ml-1" role="status">
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                  <span>{t("hero.inKoothattukulamConfirmed")}</span>
+                </p>
+              )}
 
               {/* Location Suggestions */}
               {showLocationDropdown && (
@@ -658,11 +635,12 @@ export function DesktopHeroSearch({
                   role="region"
                   aria-label={t("areaRequest.heading")}
                   onPointerDown={(e) => e.stopPropagation()}
-                  className="absolute top-[105%] left-0 right-0 bg-white border border-slate-200 rounded-xl shadow-lg max-h-80 overflow-y-auto z-50 mt-1 transition-opacity duration-150 ease-out motion-reduce:transition-none"
+                  className="absolute top-[105%] left-0 right-0 bg-white border border-slate-200 rounded-xl shadow-lg max-h-96 overflow-y-auto z-50 mt-1 transition-opacity duration-150 ease-out motion-reduce:transition-none"
                 >
-                  <AreaRequestForm
-                    variant="dropdown"
+                  <LocationPilotDropdown
                     onClose={() => setShowLocationDropdown(false)}
+                    detectedRequestArea={detectedRequestArea}
+                    gpsLocationStatus={gpsLocationStatus}
                   />
                 </div>
               )}
@@ -794,7 +772,7 @@ export function DesktopHeroSearch({
             <button
               onClick={() => {
                 onScrollToResults();
-                const query = jobQuery.trim() || locationQuery.trim();
+                const query = jobQuery.trim() || t("hero.pilotLocation");
                 if (query) {
                   trackMetaConversion("Search", { search_string: query });
                 }
