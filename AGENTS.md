@@ -79,6 +79,27 @@ Reason: Planning overhead is wasteful for micro-changes.
 
 ---
 
+### 5. Systematic Debugging Activation
+
+Use `systematic-debugging` only when:
+- The root cause is unclear.
+- A bug involves multiple components or interacting state.
+- Tests fail for reasons that aren't immediately apparent.
+- An initial targeted fix fails.
+- The issue involves intermittent or environment-dependent behaviour.
+
+Do NOT invoke it for:
+- Obvious typos or missing imports.
+- Straightforward syntax, lint, or type errors.
+- Simple styling or text changes.
+- Clear, isolated, single-file fixes.
+
+For straightforward issues outside the Execution Gate, apply the smallest appropriate fix and verify it directly.
+
+Do not introduce additional debugging procedures unless the complexity of the problem warrants them.
+
+---
+
 ## Project State System
 
 PROJECT_STATE.md
