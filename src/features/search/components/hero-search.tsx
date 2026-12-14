@@ -817,6 +817,7 @@ export function DesktopHeroSearch({
             aria-hidden="true"
             width={1024}
             height={448}
+            loading="lazy"
             sizes="(min-width: 1024px) 42vw, 100vw"
             className="absolute inset-0 w-full h-[120%] object-cover object-bottom opacity-80 mix-blend-multiply pointer-events-none -z-10"
           />
@@ -826,7 +827,7 @@ export function DesktopHeroSearch({
             alt="Local electricians, plumbers, and skilled tradespeople in Kerala"
             width={1024}
             height={1024}
-            preload
+            loading="lazy"
             sizes="(min-width: 1024px) 42vw, 100vw"
             className="w-full h-full object-contain relative z-10 scale-[1.02] origin-bottom"
           />
