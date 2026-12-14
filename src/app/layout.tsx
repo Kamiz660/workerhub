@@ -4,7 +4,7 @@ import Script from "next/script";
 import "./globals.css";
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
-import { AddWorkerModal } from "@/components/shared/add-worker-modal";
+import { DeferredAddWorkerModal } from "@/components/shared/deferred-add-worker-modal";
 import { LanguageProvider } from "@/context/language-context";
 import { AuthProvider } from "@/context/auth-context";
 import {
@@ -117,7 +117,7 @@ export default function RootLayout({
             <Header />
             <main className="flex-1">{children}</main>
             <Footer />
-            <AddWorkerModal />
+            <DeferredAddWorkerModal />
           </AuthProvider>
         </LanguageProvider>
       </body>

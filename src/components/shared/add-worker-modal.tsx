@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import {
   X,
   Upload,
@@ -70,7 +70,7 @@ function trackFunnelEvent(event: string, meta?: Record<string, any>) {
   }
 }
 
-export function AddWorkerModal() {
+export function AddWorkerModal({ initialOpen = false }: { initialOpen?: boolean }) {
   const { t, language } = useLanguage();
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState<number>(1);
@@ -107,32 +107,37 @@ export function AddWorkerModal() {
   const [fileError, setFileError] = useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const didInitialOpenRef = useRef(false);
 
-  // Listen for the semantic open event
-  useEffect(() => {
-    const handler = () => {
-      setOpen(true);
-      // Check if draft exists
-      try {
-        const savedDraft = localStorage.getItem(DRAFT_KEY);
-        if (savedDraft) {
-          const parsed = JSON.parse(savedDraft);
-          if (parsed.name || parsed.phone || parsed.location) {
-            setShowResumePrompt(true);
-          } else {
-            trackFunnelEvent("listing_started", { source: "modal_trigger" });
-          }
+  const openModalWithDraftCheck = useCallback(() => {
+    setOpen(true);
+    try {
+      const savedDraft = localStorage.getItem(DRAFT_KEY);
+      if (savedDraft) {
+        const parsed = JSON.parse(savedDraft);
+        if (parsed.name || parsed.phone || parsed.location) {
+          setShowResumePrompt(true);
         } else {
           trackFunnelEvent("listing_started", { source: "modal_trigger" });
         }
-      } catch {
+      } else {
         trackFunnelEvent("listing_started", { source: "modal_trigger" });
       }
-    };
-    window.addEventListener(EVENTS.OPEN_ADD_WORKER_MODAL, handler);
-    return () =>
-      window.removeEventListener(EVENTS.OPEN_ADD_WORKER_MODAL, handler);
+    } catch {
+      trackFunnelEvent("listing_started", { source: "modal_trigger" });
+    }
   }, []);
+
+  // Listen for the semantic open event and handle deferred initial open
+  useEffect(() => {
+    if (initialOpen && !didInitialOpenRef.current) {
+      didInitialOpenRef.current = true;
+      openModalWithDraftCheck();
+    }
+    window.addEventListener(EVENTS.OPEN_ADD_WORKER_MODAL, openModalWithDraftCheck);
+    return () =>
+      window.removeEventListener(EVENTS.OPEN_ADD_WORKER_MODAL, openModalWithDraftCheck);
+  }, [initialOpen, openModalWithDraftCheck]);
 
   // Autosave draft when form inputs or step change
   useEffect(() => {

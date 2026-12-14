@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useEffect } from "react";
+import { useRef, useEffect, useState } from "react";
+import Image from "next/image";
 import {
   Search,
   MapPin,
@@ -39,8 +40,6 @@ interface HeroSearchProps {
   setShowLocationDropdown: (value: boolean | ((prev: boolean) => boolean)) => void;
   showJobDropdown: boolean;
   setShowJobDropdown: (value: boolean | ((prev: boolean) => boolean)) => void;
-  placeholderIndex: number;
-  placeholderVisible: boolean;
   isLocating: boolean;
   onGetCurrentLocation: () => void;
   onScrollToResults: () => void;
@@ -51,6 +50,44 @@ const locationExamplesMl = ["കൂത്താട്ടുകുളം", "മ�
 
 const jobExamplesEn = ["Plumber", "Electrician", "Carpenter", "Painter", "Mechanic"];
 const jobExamplesMl = ["പ്ലംബർ", "ഇലക്ട്രീഷ്യൻ", "കാർപെന്റർ", "പെയിന്റർ", "ടെക്നീഷ്യൻ"];
+
+function RotatingPlaceholder({
+  examples,
+  className,
+}: {
+  examples: string[];
+  className: string;
+}) {
+  const [index, setIndex] = useState(0);
+  const [visible, setVisible] = useState(true);
+
+  useEffect(() => {
+    let fadeTimer: ReturnType<typeof setTimeout> | undefined;
+    const interval = setInterval(() => {
+      setVisible(false);
+      fadeTimer = setTimeout(() => {
+        setIndex((prev) => (prev + 1) % examples.length);
+        setVisible(true);
+      }, 800);
+    }, 4000);
+    return () => {
+      clearInterval(interval);
+      if (fadeTimer) clearTimeout(fadeTimer);
+    };
+  }, [examples.length]);
+
+  return (
+    <span
+      className={className}
+      style={{
+        opacity: visible ? 1 : 0,
+        transform: `translateY(${visible ? "0px" : "-6px"})`,
+      }}
+    >
+      {examples[index]}
+    </span>
+  );
+}
 
 /**
  * Mobile Hero + Search Card
@@ -64,8 +101,6 @@ export function MobileHeroSearch({
   setShowLocationDropdown,
   showJobDropdown,
   setShowJobDropdown,
-  placeholderIndex,
-  placeholderVisible,
   isLocating,
   onGetCurrentLocation,
   onScrollToResults,
@@ -130,9 +165,13 @@ export function MobileHeroSearch({
 
         {/* Map Illustration */}
         <div className="w-[110px] h-[110px] relative flex-shrink-0 self-center">
-          <img
+          <Image
             src="/mobile_map_illustration.png"
             alt="Local service map showing skilled workers in Koothattukulam and nearby Kerala towns"
+            width={246}
+            height={180}
+            sizes="110px"
+            loading="eager"
             className="w-full h-full object-contain"
           />
         </div>
@@ -175,16 +214,14 @@ export function MobileHeroSearch({
                 setShowLocationDropdown(true);
               }}
               placeholder=" "
-              className="w-full bg-white border border-gray-200/90 focus:border-primary/50 focus:ring-2 focus:ring-primary/20 rounded-xl pl-11 pr-[156px] py-3.5 text-sm font-semibold text-gray-900 outline-none transition-all shadow-sm"
+              className="w-full bg-white border border-gray-200/90 focus:border-primary/50 focus:ring-2 focus:ring-primary/20 rounded-xl pl-11 pr-[156px] py-3.5 text-sm font-semibold text-gray-900 outline-none transition-[border-color,box-shadow] shadow-sm"
               autoComplete="off"
             />
             {!locationQuery && (
-              <span
-                className="absolute left-11 top-0 bottom-0 flex items-center text-sm text-gray-400 font-medium pointer-events-none transition-all duration-700 ease-in-out"
-                style={{ opacity: placeholderVisible ? 1 : 0, transform: `translateY(${placeholderVisible ? '0px' : '-6px'})` }}
-              >
-                {locationExamples[placeholderIndex]}
-              </span>
+              <RotatingPlaceholder
+                examples={locationExamples}
+                className="absolute left-11 top-0 bottom-0 flex items-center text-sm text-gray-400 font-medium pointer-events-none transition-[opacity,transform] duration-700 ease-in-out"
+              />
             )}
 
             {/* Location Dropdown toggle button */}
@@ -231,7 +268,7 @@ export function MobileHeroSearch({
                 onGetCurrentLocation();
               }}
               disabled={isLocating}
-              className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-600 text-[11px] font-bold hover:bg-emerald-100 active:scale-95 transition-all disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer z-30"
+              className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-600 text-[11px] font-bold hover:bg-emerald-100 active:scale-95 transition-[background-color,transform,opacity] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer z-30"
             >
               {isLocating ? t("hero.locating") : t("hero.currentLocation")}
             </button>
@@ -275,7 +312,7 @@ export function MobileHeroSearch({
                 setShowLocationDropdown(false);
                 setShowJobDropdown((prev) => !prev);
               }}
-              className="w-full bg-white border border-gray-200/90 focus:border-primary/50 focus:ring-2 focus:ring-primary/20 rounded-xl pl-11 pr-20 py-3.5 text-sm text-left transition-all shadow-sm flex items-center justify-between cursor-pointer"
+              className="w-full bg-white border border-gray-200/90 focus:border-primary/50 focus:ring-2 focus:ring-primary/20 rounded-xl pl-11 pr-20 py-3.5 text-sm text-left transition-[border-color,box-shadow] shadow-sm flex items-center justify-between cursor-pointer"
               aria-label="Select Service"
               aria-expanded={showJobDropdown}
               aria-haspopup="listbox"
@@ -404,7 +441,7 @@ export function MobileHeroSearch({
               trackMetaConversion("Search", { search_string: query });
             }
           }}
-          className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold py-4 rounded-xl text-[15px] transition-all shadow-[0_8px_16px_-6px_rgba(0,0,0,0.1)] active:scale-[0.98] flex items-center justify-center gap-2 border-0 cursor-pointer relative z-10"
+          className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold py-4 rounded-xl text-[15px] transition-[background-color,transform] shadow-[0_8px_16px_-6px_rgba(0,0,0,0.1)] active:scale-[0.98] flex items-center justify-center gap-2 border-0 cursor-pointer relative z-10"
         >
           <Search className="h-4.5 w-4.5" />
           {t("hero.searchBtn")}
@@ -426,8 +463,6 @@ export function DesktopHeroSearch({
   setShowLocationDropdown,
   showJobDropdown,
   setShowJobDropdown,
-  placeholderIndex,
-  placeholderVisible,
   isLocating,
   onGetCurrentLocation,
   onScrollToResults,
@@ -538,12 +573,10 @@ export function DesktopHeroSearch({
                   autoComplete="off"
                 />
                 {!locationQuery && (
-                  <span
-                    className="absolute left-11 top-0 bottom-0 flex items-center text-sm text-gray-400 font-medium pointer-events-none transition-all duration-700 ease-in-out z-10"
-                    style={{ opacity: placeholderVisible ? 1 : 0, transform: `translateY(${placeholderVisible ? '0px' : '-6px'})` }}
-                  >
-                    {locationExamples[placeholderIndex]}
-                  </span>
+                  <RotatingPlaceholder
+                    examples={locationExamples}
+                    className="absolute left-11 top-0 bottom-0 flex items-center text-sm text-gray-400 font-medium pointer-events-none transition-[opacity,transform] duration-700 ease-in-out z-10"
+                  />
                 )}
                 
                 {/* Location Dropdown toggle button */}
@@ -656,16 +689,14 @@ export function DesktopHeroSearch({
                   setShowJobDropdown(true);
                 }}
                 placeholder=" "
-                className="w-full bg-white border border-gray-200/90 hover:border-gray-300 focus:border-primary/50 focus:ring-2 focus:ring-primary/20 rounded-xl pl-11 pr-10 py-3.5 text-sm font-semibold text-gray-900 outline-none transition-all shadow-md"
+                className="w-full bg-white border border-gray-200/90 hover:border-gray-300 focus:border-primary/50 focus:ring-2 focus:ring-primary/20 rounded-xl pl-11 pr-10 py-3.5 text-sm font-semibold text-gray-900 outline-none transition-[border-color,box-shadow] shadow-md"
                 autoComplete="off"
               />
               {!jobQuery && (
-                <span
-                  className="absolute left-11 top-0 bottom-0 flex items-center text-sm text-gray-400 font-medium pointer-events-none transition-all duration-700 ease-in-out z-10"
-                  style={{ opacity: placeholderVisible ? 1 : 0, transform: `translateY(${placeholderVisible ? '0px' : '-6px'})` }}
-                >
-                  {jobExamples[placeholderIndex]}
-                </span>
+                <RotatingPlaceholder
+                  examples={jobExamples}
+                  className="absolute left-11 top-0 bottom-0 flex items-center text-sm text-gray-400 font-medium pointer-events-none transition-[opacity,transform] duration-700 ease-in-out z-10"
+                />
               )}
 
               {/* Dropdown toggle button */}
@@ -768,7 +799,7 @@ export function DesktopHeroSearch({
                   trackMetaConversion("Search", { search_string: query });
                 }
               }}
-              className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold px-8 py-3.5 rounded-xl text-[15px] transition-all shadow-[0_8px_20px_-6px_rgba(0,0,0,0.1)] hover:shadow-[0_12px_24px_-8px_rgba(0,0,0,0.15)] hover:-translate-y-0.5 active:translate-y-0 active:scale-95 flex items-center justify-center gap-2 cursor-pointer h-[52px] border-0 mt-4 sm:mt-0"
+              className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold px-8 py-3.5 rounded-xl text-[15px] transition-[background-color,box-shadow,transform] shadow-[0_8px_20px_-6px_rgba(0,0,0,0.1)] hover:shadow-[0_12px_24px_-8px_rgba(0,0,0,0.15)] hover:-translate-y-0.5 active:translate-y-0 active:scale-95 flex items-center justify-center gap-2 cursor-pointer h-[52px] border-0 mt-4 sm:mt-0"
             >
               <UserSearch className="h-5 w-5" />
               {t("hero.searchBtn")}
@@ -780,16 +811,23 @@ export function DesktopHeroSearch({
         {/* Right: Cartoon Illustration + City Background */}
         <div className="hidden lg:flex lg:col-span-5 relative h-[280px] items-end justify-center z-10">
           {/* 1st Image: City Background */}
-          <img
+          <Image
             src="/city-bg.png"
             alt=""
             aria-hidden="true"
+            width={1024}
+            height={448}
+            sizes="(min-width: 1024px) 42vw, 100vw"
             className="absolute inset-0 w-full h-[120%] object-cover object-bottom opacity-80 mix-blend-multiply pointer-events-none -z-10"
           />
           {/* 2nd Image: Workers */}
-          <img
+          <Image
             src="/workers_hero_illustration.png"
             alt="Local electricians, plumbers, and skilled tradespeople in Kerala"
+            width={1024}
+            height={1024}
+            preload
+            sizes="(min-width: 1024px) 42vw, 100vw"
             className="w-full h-full object-contain relative z-10 scale-[1.02] origin-bottom"
           />
           {/* Trusted badge overlay */}

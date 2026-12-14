@@ -6,7 +6,7 @@ import { ValueProps } from "@/features/home/components/value-props";
 import { getAllWorkersServer } from "@/services/workers-server";
 import { getQualifyingTradeLocationPairs } from "@/lib/seo";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: {
