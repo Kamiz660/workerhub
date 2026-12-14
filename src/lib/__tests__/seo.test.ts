@@ -2,11 +2,13 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   getSiteUrl,
   getQualifyingTradeLocationPairs,
+  buildOrganizationJsonLd,
   buildWorkerJsonLd,
   buildLandingPageJsonLd,
   MIN_WORKERS_FOR_LANDING_PAGE,
   safeJsonLdStringify,
 } from "@/lib/seo";
+import { SUPPORT_EMAIL } from "@/lib/constants";
 import { workers as seedWorkers } from "@/data/workers";
 import type { Worker } from "@/lib/types";
 
@@ -83,6 +85,12 @@ describe("SEO utilities and guardrails", () => {
       bestRating: 5,
       worstRating: 1,
     });
+  });
+
+  it("includes official contact email in Organization JSON-LD", () => {
+    const jsonLd = buildOrganizationJsonLd("https://workerhub.kazeren.com");
+    expect(jsonLd["@type"]).toBe("Organization");
+    expect(jsonLd.email).toBe(SUPPORT_EMAIL);
   });
 
   it("builds ItemList JSON-LD referencing only real workers", () => {

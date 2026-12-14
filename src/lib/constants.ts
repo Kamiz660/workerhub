@@ -13,3 +13,8 @@ export const EVENTS = {
  * Google Form URL for mobile feedback touchpoints.
  */
 export const GOOGLE_FORM_FEEDBACK_URL = "https://forms.gle/nRf2zJcHXJi2dejn6";
+
+/**
+ * Public owner contact email displayed in the footer and Organization JSON-LD.
+ */
+export const SUPPORT_EMAIL = "official.kazeren@gmail.com";

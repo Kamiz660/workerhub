@@ -1,4 +1,5 @@
 import type { Worker, WorkerCategory } from "@/lib/types";
+import { SUPPORT_EMAIL } from "@/lib/constants";
 
 export const MIN_WORKERS_FOR_LANDING_PAGE = 2;
 
@@ -374,6 +375,7 @@ export function buildOrganizationJsonLd(siteUrl: string) {
     name: "WorkerHub",
     url: siteUrl,
     logo: `${siteUrl}/icon.svg`,
+    email: SUPPORT_EMAIL,
     areaServed: {
       "@type": "State",
       name: "Kerala",

@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import {
   HardHat,
@@ -15,9 +16,12 @@ import {
   Hammer,
   Paintbrush,
   Wrench,
+  Mail,
+  Copy,
+  Check,
 } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
-import { EVENTS } from "@/lib/constants";
+import { EVENTS, SUPPORT_EMAIL } from "@/lib/constants";
 
 const popularServices = [
   { en: "Electricians", ml: "ഇലക്ട്രീഷ്യൻ", slug: "electrician", href: "/services/electricians/koothattukulam", icon: Zap },
@@ -34,10 +38,33 @@ const serviceTowns = [
 
 export function Footer() {
   const { language } = useLanguage();
+  const [copiedEmail, setCopiedEmail] = useState(false);
+  const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+    };
+  }, []);
 
   const handleOpenAddWorker = () => {
     if (typeof window !== "undefined") {
       window.dispatchEvent(new CustomEvent(EVENTS.OPEN_ADD_WORKER_MODAL));
+    }
+  };
+
+  const handleCopyEmail = async () => {
+    try {
+      if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(SUPPORT_EMAIL);
+      } else {
+        return;
+      }
+      setCopiedEmail(true);
+      if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+      copiedTimerRef.current = setTimeout(() => setCopiedEmail(false), 2000);
+    } catch {
+      // Clipboard API unavailable or blocked; mailto link remains available
     }
   };
 
@@ -226,7 +253,50 @@ export function Footer() {
             </span>
           </div>
 
-          <div className="flex items-center gap-6">
+          <div className="flex flex-wrap items-center justify-center sm:justify-end gap-x-5 gap-y-2.5">
+            <div className="inline-flex items-center gap-1.5">
+              <a
+                href={`mailto:${SUPPORT_EMAIL}`}
+                className="inline-flex items-center gap-1.5 hover:text-white transition-colors"
+              >
+                <Mail className="h-3.5 w-3.5 text-slate-400 shrink-0" aria-hidden="true" />
+                <span>{SUPPORT_EMAIL}</span>
+              </a>
+              <button
+                type="button"
+                onClick={handleCopyEmail}
+                aria-label={
+                  copiedEmail
+                    ? language === "en"
+                      ? "Email copied"
+                      : "ഇമെയിൽ പകർത്തി"
+                    : language === "en"
+                    ? "Copy contact email"
+                    : "ഇമെയിൽ പകർത്തുക"
+                }
+                title={
+                  copiedEmail
+                    ? language === "en"
+                      ? "Copied"
+                      : "പകർത്തി"
+                    : language === "en"
+                    ? "Copy email"
+                    : "ഇമെയിൽ പകർത്തുക"
+                }
+                className="inline-flex items-center gap-1 px-1.5 py-1 rounded-md text-slate-400 hover:text-white hover:bg-slate-800/80 active:scale-95 transition-all cursor-pointer"
+              >
+                {copiedEmail ? (
+                  <>
+                    <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+                    <span className="text-[11px] font-medium text-emerald-400">
+                      {language === "en" ? "Copied" : "പകർത്തി"}
+                    </span>
+                  </>
+                ) : (
+                  <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+              </button>
+            </div>
             <span className="hover:text-white transition-colors cursor-default">
               {language === "en" ? "Koothattukulam, Kerala" : "കൂത്താട്ടുകുളം, കേരളം"}
             </span>
