@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useDeferredValue } from "react";
 import {
   searchWorkers,
   getImmediateSearchWorkers,
@@ -34,6 +34,8 @@ export function HomeClient({
   // ─── Search State ───
   const [locationQuery, setLocationQuery] = useState("Koothattukulam");
   const [jobQuery, setJobQuery] = useState("");
+  const deferredLocationQuery = useDeferredValue(locationQuery);
+  const deferredJobQuery = useDeferredValue(jobQuery);
   const [showLocationDropdown, setShowLocationDropdown] = useState(false);
   const [showJobDropdown, setShowJobDropdown] = useState(false);
   const [offline, setOffline] = useState(false);
@@ -45,12 +47,13 @@ export function HomeClient({
   } | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
 
-  const queryKey = `${locationQuery}::${jobQuery}`;
-  const isDefaultQuery = locationQuery === "Koothattukulam" && jobQuery === "";
+  const queryKey = `${deferredLocationQuery}::${deferredJobQuery}`;
+  const isDefaultQuery =
+    deferredLocationQuery === "Koothattukulam" && deferredJobQuery === "";
 
   const immediate = useMemo(
-    () => getImmediateSearchWorkers(locationQuery, jobQuery),
-    [locationQuery, jobQuery]
+    () => getImmediateSearchWorkers(deferredLocationQuery, deferredJobQuery),
+    [deferredLocationQuery, deferredJobQuery]
   );
 
   const baseWorkers = useMemo(() => {
@@ -71,8 +74,8 @@ export function HomeClient({
 
   const workers = useMemo(() => {
     const approvedIds = new Set(serverWorkers.map((w) => w.id));
-    const loc = locationQuery.trim().toLowerCase();
-    const job = jobQuery.trim().toLowerCase();
+    const loc = deferredLocationQuery.trim().toLowerCase();
+    const job = deferredJobQuery.trim().toLowerCase();
 
     const visiblePending = pendingWorkers.filter((w) => {
       if (approvedIds.has(w.id)) return false;
@@ -88,13 +91,9 @@ export function HomeClient({
     });
 
     return [...visiblePending, ...serverWorkers];
-  }, [serverWorkers, pendingWorkers, locationQuery, jobQuery]);
+  }, [serverWorkers, pendingWorkers, deferredLocationQuery, deferredJobQuery]);
 
   const isLoading = isSyncing && workers.length === 0;
-
-  // ─── Animated Placeholder State ───
-  const [placeholderIndex, setPlaceholderIndex] = useState(0);
-  const [placeholderVisible, setPlaceholderVisible] = useState(true);
 
   // ─── Hooks ───
   const { language } = useLanguage();
@@ -154,7 +153,13 @@ export function HomeClient({
     Promise.resolve().then(() => {
       if (!isActive) return;
       if (count === 0) setIsSyncing(true);
-      syncWorkers(queryKey, locationQuery, jobQuery, () => !isActive, count);
+      syncWorkers(
+        queryKey,
+        deferredLocationQuery,
+        deferredJobQuery,
+        () => !isActive,
+        count
+      );
     });
 
     return () => {
@@ -162,8 +167,8 @@ export function HomeClient({
     };
   }, [
     queryKey,
-    locationQuery,
-    jobQuery,
+    deferredLocationQuery,
+    deferredJobQuery,
     isDefaultQuery,
     initialDataComplete,
     immediate.isFresh,
@@ -200,18 +205,6 @@ export function HomeClient({
     };
     window.addEventListener(EVENTS.RESET_HOME, handleResetHome);
     return () => window.removeEventListener(EVENTS.RESET_HOME, handleResetHome);
-  }, []);
-
-  // ─── Placeholder rotation effect ───
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setPlaceholderVisible(false);
-      setTimeout(() => {
-        setPlaceholderIndex((prev) => (prev + 1) % 5);
-        setPlaceholderVisible(true);
-      }, 800);
-    }, 4000);
-    return () => clearInterval(interval);
   }, []);
 
   // ─── Handlers ───
@@ -252,8 +245,6 @@ export function HomeClient({
     setShowLocationDropdown,
     showJobDropdown,
     setShowJobDropdown,
-    placeholderIndex,
-    placeholderVisible,
     isLocating,
     onGetCurrentLocation: handleGetCurrentLocation,
     onScrollToResults: scrollToResults,
@@ -284,7 +275,7 @@ export function HomeClient({
         <div
           role="status"
           aria-live="polite"
-          className={`fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none transition-all duration-500 ease-out ${
+          className={`fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none transition-[opacity,transform] duration-500 ease-out ${
             showPilotToast
               ? "opacity-100 translate-y-0 scale-100"
               : "opacity-0 translate-y-3 scale-95"
@@ -307,7 +298,7 @@ export function HomeClient({
 
       {/* Offline toast */}
       {offline && (
-        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[9999] bg-slate-900/95 text-white text-xs px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2 border border-slate-700/50 backdrop-blur-sm transition-all duration-300">
+        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[9999] bg-slate-900/95 text-white text-xs px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2 border border-slate-700/50 backdrop-blur-sm transition-opacity duration-300">
           <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
           <span>Offline mode active</span>
           <button
@@ -348,8 +339,8 @@ export function HomeClient({
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         <WorkerResults
           workers={workers}
-          locationQuery={locationQuery}
-          jobQuery={jobQuery}
+          locationQuery={deferredLocationQuery}
+          jobQuery={deferredJobQuery}
           onClearFilters={handleClearFilters}
           isLoading={isLoading}
         />
