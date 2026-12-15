@@ -189,8 +189,8 @@ export const en = {
   },
   areaRequest: {
     heading: "Want WorkerHub in your area?",
-    placeholder: "Your area or location",
-    submitBtn: "Yes!",
+    placeholder: "Your area or location (e.g. Piravom)",
+    submitBtn: "Send",
     success: "Thanks! We'll keep your area in mind.",
     errorGeneric: "Could not save your request. Please try again.",
     errorInvalid: "Please enter a valid town, locality, or PIN code.",

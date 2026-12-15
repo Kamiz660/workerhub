@@ -9,8 +9,8 @@ vi.mock("@/context/language-context", () => ({
     t: (key: string) => {
       const map: Record<string, string> = {
         "areaRequest.heading": "Want WorkerHub in your area?",
-        "areaRequest.placeholder": "Your area or location",
-        "areaRequest.submitBtn": "Yes!",
+        "areaRequest.placeholder": "Your area or location (e.g. Piravom)",
+        "areaRequest.submitBtn": "Send",
         "areaRequest.success": "Thanks! We'll keep your area in mind.",
         "areaRequest.errorGeneric": "Could not save your request. Please try again.",
       };
@@ -35,8 +35,8 @@ describe("AreaRequestForm", () => {
 
   it("disables submit for empty or 1-char input and enables for >= 2 chars", () => {
     render(<AreaRequestForm variant="card" />);
-    const input = screen.getByPlaceholderText("Your area or location");
-    const button = screen.getByRole("button", { name: /Yes!/i });
+    const input = screen.getByPlaceholderText("Your area or location (e.g. Piravom)");
+    const button = screen.getByRole("button", { name: /Send/i });
 
     expect(button).toBeDisabled();
 
@@ -49,7 +49,7 @@ describe("AreaRequestForm", () => {
 
   it("shows 40km autofill suggestions when typing and fills input on tap", () => {
     render(<AreaRequestForm variant="dropdown" />);
-    const input = screen.getByPlaceholderText("Your area or location");
+    const input = screen.getByPlaceholderText("Your area or location (e.g. Piravom)");
 
     fireEvent.focus(input);
     fireEvent.change(input, { target: { value: "Pi" } });
@@ -74,8 +74,8 @@ describe("AreaRequestForm", () => {
       </div>
     );
 
-    const inputs = screen.getAllByPlaceholderText("Your area or location");
-    const buttons = screen.getAllByRole("button", { name: /Yes!/i });
+    const inputs = screen.getAllByPlaceholderText("Your area or location (e.g. Piravom)");
+    const buttons = screen.getAllByRole("button", { name: /Send/i });
 
     fireEvent.change(inputs[0], { target: { value: "Piravom" } });
     fireEvent.click(buttons[0]);
@@ -96,9 +96,9 @@ describe("AreaRequestForm", () => {
 
     render(<AreaRequestForm variant="card" />);
     const input = screen.getByPlaceholderText(
-      "Your area or location"
+      "Your area or location (e.g. Piravom)"
     ) as HTMLInputElement;
-    const button = screen.getByRole("button", { name: /Yes!/i });
+    const button = screen.getByRole("button", { name: /Send/i });
 
     fireEvent.change(input, { target: { value: "Pala" } });
     fireEvent.click(button);
@@ -129,7 +129,7 @@ describe("AreaRequestForm", () => {
     );
 
     const input = screen.getByPlaceholderText(
-      "Your area or location"
+      "Your area or location (e.g. Piravom)"
     ) as HTMLInputElement;
     expect(input.value).toBe("Muvattupuzha");
     expect(

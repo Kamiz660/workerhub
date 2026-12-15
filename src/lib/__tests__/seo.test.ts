@@ -60,7 +60,9 @@ describe("SEO utilities and guardrails", () => {
   });
 
   it("omits fabricated aggregateRating and streetAddress in worker JSON-LD", () => {
-    const zeroRatedWorker: Worker = seedWorkers[0];
+    const zeroRatedWorker: Worker = seedWorkers.find(
+      (w) => w.category === "electrician"
+    )!;
     const jsonLd = buildWorkerJsonLd(zeroRatedWorker, "https://workerhub.in");
 
     expect(jsonLd["@type"]).toBe("Electrician");

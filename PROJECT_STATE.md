@@ -51,7 +51,7 @@
 - **Microsoft Clarity Behavior Analytics (`src/lib/clarity.ts`, `src/app/layout.tsx`)**:
   - Async `next/script` (`strategy="afterInteractive"`, `NEXT_PUBLIC_CLARITY_PROJECT_ID`) in `RootLayout` with duplicate-script guard and custom interaction tags.
 - **Koothattukulam Validation Focus & Verified Live Service Providers (`src/data/workers.ts`)**:
-  - `w25` Vishnu Sajeevan, `w26` Ken Mathew, `w27` Sajeev P K, `w28` Ashu, `w29` Aneesh Paulose, `w30` Abhilash George (`rating: 0`, `reviewCount: 0`, `jobsCompleted: 0`, `hourlyRate: null`, `languages` spoken, real phone numbers and services).
+  - `w26` Ken Mathew, `w27` Sajeev P K, `w28` Ashu, `w29` Aneesh Paulose, `w30` Abhilash George (`rating: 0`, `reviewCount: 0`, `jobsCompleted: 0`, `hourlyRate: null`, `languages` spoken, real phone numbers and services). (`w25` Vishnu Sajeevan was removed from `src/data/workers.ts` and does not exist in Supabase `public.workers`.)
 - **Worker Profile Page, Header Logo Reset, Bilingual UI, & Onboarding Funnel**:
   - `WorkerProfileClient`, `#header-logo` `<Link href="/">` with `EVENTS.RESET_HOME`, 4-step `AddWorkerModal` with draft recovery, `AuthDialog`, and `LanguageProvider` (`EN / അ`).
 

@@ -84,11 +84,11 @@ describe("Feature 004: Browse Workers", () => {
   });
 
   it("1. Worker cards render correctly", () => {
-    const sampleWorker: Worker = mockWorkersData[0]; // Vishnu Sajeevan
+    const sampleWorker: Worker = mockWorkersData[0]; // Ken Mathew
 
     render(<WorkerCard worker={sampleWorker} />);
 
-    expect(screen.getByText("Vishnu Sajeevan")).toBeInTheDocument();
+    expect(screen.getByText("Ken Mathew")).toBeInTheDocument();
     expect(screen.getByText("Electrician & Plumber")).toBeInTheDocument();
     expect(screen.getByText("Koothattukulam · Nearby areas")).toBeInTheDocument();
     expect(screen.getByText("Phone & Identity Verified")).toBeInTheDocument();
@@ -96,7 +96,7 @@ describe("Feature 004: Browse Workers", () => {
 
   it("2. Search filters workers by location or job query", () => {
     const filteredWorkers = mockWorkersData.filter(
-      (w) => w.location === "Koothattukulam" && w.name.includes("Vishnu")
+      (w) => w.location === "Koothattukulam" && w.name.includes("Ken")
     );
 
     render(
@@ -108,8 +108,8 @@ describe("Feature 004: Browse Workers", () => {
       />
     );
 
-    expect(screen.getByText("Vishnu Sajeevan")).toBeInTheDocument();
-    expect(screen.queryByText("Ken Mathew")).not.toBeInTheDocument();
+    expect(screen.getByText("Ken Mathew")).toBeInTheDocument();
+    expect(screen.queryByText("Sajeev P K")).not.toBeInTheDocument();
   });
 
   it("3. Category filters workers correctly", () => {
@@ -128,8 +128,8 @@ describe("Feature 004: Browse Workers", () => {
 
     // Should render Ken Mathew (Plumber & Electrician)
     expect(screen.getByText("Ken Mathew")).toBeInTheDocument();
-    // Should NOT render Vishnu Sajeevan when filtered by category=plumber
-    expect(screen.queryByText("Vishnu Sajeevan")).not.toBeInTheDocument();
+    // Should NOT render Sajeev P K when filtered by category=plumber
+    expect(screen.queryByText("Sajeev P K")).not.toBeInTheDocument();
   });
 
   it("4. Empty state is displayed when no workers match filters", () => {

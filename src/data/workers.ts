@@ -6,14 +6,14 @@ export const categories: CategoryInfo[] = [
     label: "Electricians",
     icon: "Zap",
     description: "Wiring, repairs, and electrical installations",
-    workerCount: 6,
+    workerCount: 5,
   },
   {
     id: "plumber",
     label: "Plumbers",
     icon: "Droplets",
     description: "Pipe fitting, leak repairs, and installations",
-    workerCount: 6,
+    workerCount: 5,
   },
   {
     id: "carpenter",
@@ -60,33 +60,6 @@ export const categories: CategoryInfo[] = [
 ];
 
 export const workers: Worker[] = [
-  {
-    id: "w25",
-    name: "Vishnu Sajeevan",
-    profession: "Electrician & Plumber",
-    category: "electrician",
-    rating: 0,
-    reviewCount: 0,
-    location: "Koothattukulam",
-    experience: 7,
-    jobsCompleted: 0,
-    hourlyRate: null,
-    bio: "Experienced electrician and plumber based in Koothattukulam. Specializing in home wiring, electrical repairs, pipe fitting, leak fixing, sanitary installations, and emergency services.",
-    services: [
-      "House Wiring & Repairs",
-      "Pipe Leak & Tap Repair",
-      "Water Tank & Motor Setup",
-      "Inverter & Battery Installation",
-      "Sanitary & Bathroom Fittings",
-      "Emergency Repairs",
-    ],
-    languages: ["Malayalam"],
-    verified: true,
-    available: true,
-    phone: "+91 95269 48845",
-    email: "vishnusajeevan38@gmail.com",
-    image: "",
-  },
   {
     id: "w26",
     name: "Ken Mathew",
