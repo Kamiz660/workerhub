@@ -20,6 +20,7 @@ import { useLanguage } from "@/context/language-context";
 import { ACTIVE_TOWNS } from "@/lib/constants";
 import { trackMetaConversion } from "@/lib/meta-tracker";
 import { AreaRequestForm } from "@/components/shared/area-request-form";
+import type { LocationBadge } from "@/features/home/components/worker-results";
 
 const categoriesList = [
   { id: "electrician", icon: "🔌" },
@@ -46,6 +47,7 @@ interface HeroSearchProps {
   isLocating: boolean;
   detectedRequestArea?: string | null;
   gpsLocationStatus?: "in-pilot" | "outside-pilot" | null;
+  locationBadges?: LocationBadge[];
   onLocationSelect?: (townValue: string) => void;
   onGetCurrentLocation: () => void;
   onScrollToResults: () => void;
@@ -110,12 +112,14 @@ function LocationPilotDropdown({
   onClose,
   detectedRequestArea,
   gpsLocationStatus,
+  locationBadges,
 }: {
   selectedLocation: string;
   onSelectLocation: (townValue: string) => void;
   onClose: () => void;
   detectedRequestArea?: string | null;
   gpsLocationStatus?: "in-pilot" | "outside-pilot" | null;
+  locationBadges?: LocationBadge[];
 }) {
   const { t } = useLanguage();
 
@@ -140,12 +144,27 @@ function LocationPilotDropdown({
             const isSelected =
               selectedLocation.trim().toLowerCase() === town.value.toLowerCase();
             const label = getTownDisplayName(town.value, t);
+            const matchedBadge = locationBadges?.find(
+              (b) =>
+                b.value.toLowerCase() === town.value.toLowerCase() ||
+                b.id === town.id
+            );
+            const workerCount = locationBadges ? (matchedBadge?.count ?? 0) : undefined;
             return (
               <button
                 key={town.id}
                 type="button"
                 role="option"
                 aria-selected={isSelected}
+                aria-label={
+                  typeof workerCount === "number"
+                    ? `${label} (${workerCount} ${
+                        workerCount === 1
+                          ? t("results.countSingular")
+                          : t("results.countPlural")
+                      })`
+                    : label
+                }
                 onPointerDown={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
@@ -166,11 +185,29 @@ function LocationPilotDropdown({
                   <MapPin className={`h-3.5 w-3.5 shrink-0 ${isSelected ? "text-primary" : "text-slate-400"}`} />
                   <span className="truncate">{label}</span>
                 </span>
-                {isSelected && (
-                  <span className="w-5 h-5 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-600 flex items-center justify-center shrink-0">
-                    <Check className="h-3 w-3" />
-                  </span>
-                )}
+                <span className="flex items-center gap-1.5 shrink-0">
+                  {typeof workerCount === "number" && (
+                    <span
+                      className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold whitespace-nowrap ${
+                        workerCount > 0
+                          ? isSelected
+                            ? "bg-primary/15 text-primary"
+                            : "bg-slate-100 text-slate-600"
+                          : "bg-slate-100/70 text-slate-400"
+                      }`}
+                    >
+                      {workerCount}{" "}
+                      {workerCount === 1
+                        ? t("results.countSingular")
+                        : t("results.countPlural")}
+                    </span>
+                  )}
+                  {isSelected && (
+                    <span className="w-5 h-5 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-600 flex items-center justify-center shrink-0">
+                      <Check className="h-3 w-3" />
+                    </span>
+                  )}
+                </span>
               </button>
             );
           })}
@@ -207,6 +244,7 @@ export function MobileHeroSearch({
   isLocating,
   detectedRequestArea,
   gpsLocationStatus,
+  locationBadges,
   onLocationSelect,
   onGetCurrentLocation,
   onScrollToResults,
@@ -367,6 +405,7 @@ export function MobileHeroSearch({
                   onClose={() => setShowLocationDropdown(false)}
                   detectedRequestArea={detectedRequestArea}
                   gpsLocationStatus={gpsLocationStatus}
+                  locationBadges={locationBadges}
                 />
               </div>
             )}
@@ -558,6 +597,7 @@ export function DesktopHeroSearch({
   isLocating,
   detectedRequestArea,
   gpsLocationStatus,
+  locationBadges,
   onLocationSelect,
   onGetCurrentLocation,
   onScrollToResults,
@@ -725,6 +765,7 @@ export function DesktopHeroSearch({
                     onClose={() => setShowLocationDropdown(false)}
                     detectedRequestArea={detectedRequestArea}
                     gpsLocationStatus={gpsLocationStatus}
+                    locationBadges={locationBadges}
                   />
                 </div>
               )}

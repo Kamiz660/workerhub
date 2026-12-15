@@ -28,41 +28,208 @@ export const VALID_CATEGORIES = [
   "welder",
 ] as const;
 
+export const MIN_SUBMISSION_ELAPSED_MS = 3000;
+
+const PROMO_LINK_REGEX =
+  /(?:https?:\/\/|www\.|wa\.me\/|t\.me\/|\b[a-z0-9-]{2,}\.(?:com|in)(?=$|[\s/),.!?:]))/i;
+const REPEATED_CHAR_SPAM_REGEX = /(.)\1{3,}/iu;
+const PLACEHOLDER_WORD_REGEX = /\b(test|demo|asdf|qwerty)\b/i;
+const VAGUE_LOCATIONS = new Set([
+  "kerala",
+  "india",
+  "kerala india",
+  "kerala, india",
+]);
+const OUT_OF_STATE_LOCATION_PATTERNS = [
+  /\btamil\s*nadu\b/i,
+  /\bkarnataka\b/i,
+  /\bmaharashtra\b/i,
+  /\bandhra\s*pradesh\b/i,
+  /\btelangana\b/i,
+  /\buttar\s*pradesh\b/i,
+  /\b(?:new\s+)?delhi\b/i,
+  /\bmumbai\b/i,
+  /\bbangalore\b/i,
+  /\bbengaluru\b/i,
+  /\bchennai\b/i,
+  /\bvellore\b/i,
+  /\bdindigul\b/i,
+  /\bkanpur\b/i,
+  /\bhyderabad\b/i,
+  /\bpune\b/i,
+  /\bkolkata\b/i,
+  /\bcoimbatore\b/i,
+  /\bmadurai\b/i,
+  /\bmysuru\b/i,
+  /\bmysore\b/i,
+  /\bpattabiram\b/i,
+  /\bvidyaranya\b/i,
+];
+
+/**
+ * Strip formatting characters and normalize Indian mobile prefixes (+91, 91, leading 0).
+ */
+export function normalizeIndianMobile(raw: string): string {
+  const compact = raw.trim().replace(/[\s().-]/g, "");
+  if (compact.startsWith("+91")) {
+    return compact.slice(3);
+  }
+  if (compact.startsWith("91") && compact.length === 12) {
+    return compact.slice(2);
+  }
+  if (compact.startsWith("0") && compact.length === 11) {
+    return compact.slice(1);
+  }
+  return compact;
+}
+
+export function containsPromotionalLink(value: string): boolean {
+  return PROMO_LINK_REGEX.test(value);
+}
+
+export function containsRepeatedCharSpam(value: string): boolean {
+  return REPEATED_CHAR_SPAM_REGEX.test(value);
+}
+
+export function containsPlaceholderWord(value: string): boolean {
+  return PLACEHOLDER_WORD_REGEX.test(value);
+}
+
+export function countAlphabeticChars(value: string): number {
+  return (value.match(/\p{L}/gu) ?? []).length;
+}
+
+export function isVagueLocation(value: string): boolean {
+  const normalized = value.trim().toLowerCase().replace(/[.,]+$/g, "");
+  return VAGUE_LOCATIONS.has(normalized);
+}
+
+export function getOutOfStateLocationWarning(location: string): string | null {
+  const trimmed = location.trim();
+  if (!trimmed) return null;
+  if (OUT_OF_STATE_LOCATION_PATTERNS.some((pattern) => pattern.test(trimmed))) {
+    return "WorkerHub currently focuses on Kerala, though you can still submit.";
+  }
+  return null;
+}
+
+export function isSubmissionTooFast(
+  formOpenedAt: number | undefined,
+  now = Date.now()
+): boolean {
+  if (typeof formOpenedAt !== "number") return false;
+  if (!Number.isFinite(formOpenedAt)) return true;
+  if (formOpenedAt > now + 5000) return true;
+  return now - formOpenedAt < MIN_SUBMISSION_ELAPSED_MS;
+}
+
 export const InsertWorkerSchema = z.object({
   name: z
     .string()
     .trim()
     .min(2, "Name must be at least 2 characters")
-    .max(80, "Name must be 80 characters or fewer"),
-  profession: z.string().trim().max(80, "Profession is too long").optional().default(""),
+    .max(80, "Name must be 80 characters or fewer")
+    .refine((val) => !/\d/.test(val), "Name cannot contain numbers")
+    .refine(
+      (val) => !containsPlaceholderWord(val),
+      "Please enter your real name"
+    )
+    .refine(
+      (val) => !containsPromotionalLink(val),
+      "Links or websites are not allowed in your name"
+    )
+    .refine(
+      (val) => !containsRepeatedCharSpam(val),
+      "Please enter a valid name without repeated characters"
+    ),
+  profession: z
+    .string()
+    .trim()
+    .max(80, "Profession is too long")
+    .refine(
+      (val) => val.length === 0 || countAlphabeticChars(val) >= 3,
+      "Profession must contain at least 3 letters"
+    )
+    .refine(
+      (val) => val.length === 0 || !containsPlaceholderWord(val),
+      "Please enter a valid profession"
+    )
+    .refine(
+      (val) => val.length === 0 || !containsPromotionalLink(val),
+      "Links or websites are not allowed in profession"
+    )
+    .refine(
+      (val) => val.length === 0 || !containsRepeatedCharSpam(val),
+      "Please enter a valid profession without repeated characters"
+    )
+    .optional()
+    .default(""),
   category: z.enum(VALID_CATEGORIES, "Select a valid category"),
   location: z
     .string()
     .trim()
     .min(2, "Location is required")
-    .max(100, "Location must be 100 characters or fewer"),
+    .max(100, "Location must be 100 characters or fewer")
+    .refine(
+      (val) => !isVagueLocation(val),
+      "Please enter your town or locality, not just a state or country"
+    ),
   phone: z
     .string()
     .trim()
-    .min(10, "Phone number must be at least 10 digits")
+    .min(10, "Please enter a valid 10-digit Indian mobile number")
     .max(20, "Phone number is too long")
-    .regex(/^[+\d\s()-]{10,20}$/, "Phone number contains invalid characters")
-    .refine((val) => {
-      const numbers = val.replace(/\D/g, "");
-      if (numbers.length < 10) return false;
-      // Block obvious repeated dummy digits like 9999999999
-      if (/^(\d)\1{7,}$/.test(numbers)) return false;
-      // Block sequential numbers like 1234567890
-      if ("1234567890".includes(numbers) || "0123456789".includes(numbers)) return false;
-      return true;
-    }, "Please enter a valid phone number"),
+    .regex(/^[+\d\s().-]{10,20}$/, "Phone number contains invalid characters")
+    .transform((val) => normalizeIndianMobile(val))
+    .refine(
+      (digits) => /^[6-9]\d{9}$/.test(digits),
+      "Please enter a valid 10-digit Indian mobile number starting with 6, 7, 8, or 9"
+    )
+    .refine(
+      (digits) =>
+        !/^(\d)\1{7,}$/.test(digits) &&
+        !"1234567890".includes(digits) &&
+        !"0123456789".includes(digits),
+      "Please enter a valid phone number"
+    ),
   email: z.string().trim().email("Invalid email").or(z.literal("")).optional(),
   hourlyRate: z.number().min(0, "Rate cannot be negative").max(50000).nullable().optional(),
   experience: z.number().min(0).max(60).nullable().optional(),
-  bio: z.string().trim().max(500).optional().default(""),
-  services: z.array(z.string().trim().max(80)).max(20).optional().default([]),
+  bio: z
+    .string()
+    .trim()
+    .max(500, "Bio must be 500 characters or fewer")
+    .refine(
+      (val) => val.length === 0 || !containsPromotionalLink(val),
+      "Links or websites are not allowed in your bio"
+    )
+    .refine(
+      (val) => val.length === 0 || !containsRepeatedCharSpam(val),
+      "Please remove repeated character spam from your bio"
+    )
+    .optional()
+    .default(""),
+  services: z
+    .array(
+      z
+        .string()
+        .trim()
+        .max(80)
+        .refine(
+          (val) => !containsPromotionalLink(val),
+          "Links or websites are not allowed in services"
+        )
+        .refine(
+          (val) => !containsRepeatedCharSpam(val),
+          "Please remove repeated character spam from services"
+        )
+    )
+    .max(20)
+    .optional()
+    .default([]),
   image: z.string().optional().default(""),
   hp_website: z.string().optional().default(""),
+  formOpenedAt: z.number().finite().optional(),
 });
 
 export type InsertWorkerInput = z.infer<typeof InsertWorkerSchema>;

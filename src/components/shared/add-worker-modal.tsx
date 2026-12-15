@@ -34,6 +34,8 @@ import {
   addWorker,
   validateProfilePic,
   InsertWorkerSchema,
+  getOutOfStateLocationWarning,
+  isSubmissionTooFast,
 } from "@/lib/workers-api";
 import { savePendingSubmission } from "@/lib/pending-submissions";
 import type { WorkerCategory, Worker } from "@/lib/types";
@@ -108,8 +110,10 @@ export function AddWorkerModal({ initialOpen = false }: { initialOpen?: boolean 
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const didInitialOpenRef = useRef(false);
+  const openedAtRef = useRef<number>(Date.now());
 
   const openModalWithDraftCheck = useCallback(() => {
+    openedAtRef.current = Date.now();
     setOpen(true);
     try {
       const savedDraft = localStorage.getItem(DRAFT_KEY);
@@ -279,12 +283,15 @@ export function AddWorkerModal({ initialOpen = false }: { initialOpen?: boolean 
     if (targetStep === 3) {
       // Validating Step 2 (Name & Phone)
       const stepErrors: FormErrors = {};
-      if (!name.trim() || name.trim().length < 2) {
-        stepErrors.name = t("form.validation.nameMin");
+      const nameResult = InsertWorkerSchema.shape.name.safeParse(name);
+      if (!nameResult.success) {
+        stepErrors.name =
+          nameResult.error.issues[0]?.message || t("form.validation.nameMin");
       }
-      const numbers = phone.replace(/\D/g, "");
-      if (!phone.trim() || numbers.length < 10) {
-        stepErrors.phone = t("form.validation.phoneInvalid");
+      const phoneResult = InsertWorkerSchema.shape.phone.safeParse(phone);
+      if (!phoneResult.success) {
+        stepErrors.phone =
+          phoneResult.error.issues[0]?.message || t("form.validation.phoneInvalid");
       }
       if (Object.keys(stepErrors).length > 0) {
         setErrors(stepErrors);
@@ -293,8 +300,13 @@ export function AddWorkerModal({ initialOpen = false }: { initialOpen?: boolean 
     }
     if (targetStep === 4) {
       // Validating Step 3 (Location)
-      if (!location.trim() || location.trim().length < 2) {
-        setErrors({ location: t("form.validation.locationRequired") });
+      const locationResult = InsertWorkerSchema.shape.location.safeParse(location);
+      if (!locationResult.success) {
+        setErrors({
+          location:
+            locationResult.error.issues[0]?.message ||
+            t("form.validation.locationRequired"),
+        });
         return false;
       }
     }
@@ -328,6 +340,11 @@ export function AddWorkerModal({ initialOpen = false }: { initialOpen?: boolean 
       }
     }
 
+    if (isSubmissionTooFast(openedAtRef.current)) {
+      setSubmitError("Please take a moment to review your details before publishing.");
+      return;
+    }
+
     const services = servicesText
       .split(",")
       .map((s) => s.trim())
@@ -346,6 +363,7 @@ export function AddWorkerModal({ initialOpen = false }: { initialOpen?: boolean 
       services,
       image: "",
       hp_website: hpWebsite,
+      formOpenedAt: openedAtRef.current,
     };
 
     // Validate with Zod
@@ -354,15 +372,22 @@ export function AddWorkerModal({ initialOpen = false }: { initialOpen?: boolean 
       const fieldErrors: FormErrors = {};
       for (const issue of result.error.issues) {
         const key = issue.path[0]?.toString() ?? "form";
-        if (key === "name") fieldErrors[key] = t("form.validation.nameMin");
-        else if (key === "phone") fieldErrors[key] = t("form.validation.phoneInvalid");
-        else if (key === "location") fieldErrors[key] = t("form.validation.locationRequired");
-        else fieldErrors[key] = issue.message;
+        if (!fieldErrors[key]) {
+          fieldErrors[key] = issue.message;
+        }
       }
       setErrors(fieldErrors);
-      // Jump to step with error
+      // Jump to earliest step with error
       if (fieldErrors.name || fieldErrors.phone) setStep(2);
       else if (fieldErrors.location) setStep(3);
+      else if (
+        fieldErrors.profession ||
+        fieldErrors.email ||
+        fieldErrors.bio ||
+        fieldErrors.services
+      ) {
+        setStep(4);
+      }
       return;
     }
 
@@ -677,7 +702,10 @@ export function AddWorkerModal({ initialOpen = false }: { initialOpen?: boolean 
                     </label>
                     <Input
                       value={name}
-                      onChange={(e) => setName(e.target.value)}
+                      onChange={(e) => {
+                        setName(e.target.value);
+                        if (errors.name) setErrors((prev) => ({ ...prev, name: "" }));
+                      }}
                       placeholder={t("form.namePlaceholder")}
                       autoFocus
                       className={
@@ -697,7 +725,10 @@ export function AddWorkerModal({ initialOpen = false }: { initialOpen?: boolean 
                     </label>
                     <Input
                       value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
+                      onChange={(e) => {
+                        setPhone(e.target.value);
+                        if (errors.phone) setErrors((prev) => ({ ...prev, phone: "" }));
+                      }}
                       placeholder={t("form.phonePlaceholder")}
                       className={
                         errors.phone
@@ -725,7 +756,10 @@ export function AddWorkerModal({ initialOpen = false }: { initialOpen?: boolean 
                     </label>
                     <Input
                       value={location}
-                      onChange={(e) => setLocation(e.target.value)}
+                      onChange={(e) => {
+                        setLocation(e.target.value);
+                        if (errors.location) setErrors((prev) => ({ ...prev, location: "" }));
+                      }}
                       placeholder={t("form.locationPlaceholder")}
                       autoFocus
                       className={
@@ -737,9 +771,19 @@ export function AddWorkerModal({ initialOpen = false }: { initialOpen?: boolean 
                     {errors.location ? (
                       <p className="text-xs text-red-500 mt-1 font-medium">{errors.location}</p>
                     ) : (
-                      <p className="text-[11px] text-slate-400 mt-1">
-                        e.g. Kottayam, Koothattukulam, Ernakulam
-                      </p>
+                      <>
+                        <p className="text-[11px] text-slate-400 mt-1">
+                          e.g. Kottayam, Koothattukulam, Ernakulam
+                        </p>
+                        {getOutOfStateLocationWarning(location) && (
+                          <p
+                            role="status"
+                            className="text-xs text-amber-800 bg-amber-50 border border-amber-200/80 rounded-lg px-2.5 py-1.5 mt-2 font-medium"
+                          >
+                            {getOutOfStateLocationWarning(location)}
+                          </p>
+                        )}
+                      </>
                     )}
                   </div>
                 </div>
@@ -803,10 +847,20 @@ export function AddWorkerModal({ initialOpen = false }: { initialOpen?: boolean 
                       </label>
                       <Input
                         value={profession}
-                        onChange={(e) => setProfession(e.target.value)}
+                        onChange={(e) => {
+                          setProfession(e.target.value);
+                          if (errors.profession) setErrors((prev) => ({ ...prev, profession: "" }));
+                        }}
                         placeholder="e.g. Master Plumber"
-                        className="rounded-xl border-slate-200 text-xs"
+                        className={
+                          errors.profession
+                            ? "rounded-xl border-red-500 text-xs"
+                            : "rounded-xl border-slate-200 text-xs"
+                        }
                       />
+                      {errors.profession && (
+                        <p className="text-xs text-red-500 mt-1 font-medium">{errors.profession}</p>
+                      )}
                     </div>
                     <div>
                       <label className="text-xs font-bold text-slate-900 mb-1 block">
@@ -842,10 +896,20 @@ export function AddWorkerModal({ initialOpen = false }: { initialOpen?: boolean 
                       </label>
                       <Input
                         value={email}
-                        onChange={(e) => setEmail(e.target.value)}
+                        onChange={(e) => {
+                          setEmail(e.target.value);
+                          if (errors.email) setErrors((prev) => ({ ...prev, email: "" }));
+                        }}
                         placeholder="e.g. name@example.com"
-                        className="rounded-xl border-slate-200 text-xs"
+                        className={
+                          errors.email
+                            ? "rounded-xl border-red-500 text-xs"
+                            : "rounded-xl border-slate-200 text-xs"
+                        }
                       />
+                      {errors.email && (
+                        <p className="text-xs text-red-500 mt-1 font-medium">{errors.email}</p>
+                      )}
                     </div>
                   </div>
 
@@ -856,11 +920,21 @@ export function AddWorkerModal({ initialOpen = false }: { initialOpen?: boolean 
                     </label>
                     <textarea
                       value={bio}
-                      onChange={(e) => setBio(e.target.value)}
+                      onChange={(e) => {
+                        setBio(e.target.value);
+                        if (errors.bio) setErrors((prev) => ({ ...prev, bio: "" }));
+                      }}
                       placeholder="Briefly describe your experience and work scope..."
                       rows={2}
-                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs resize-none outline-none focus:ring-2 focus:ring-primary/20 transition-all"
+                      className={
+                        errors.bio
+                          ? "w-full rounded-xl border border-red-500 bg-white px-3 py-2 text-xs resize-none outline-none focus:ring-2 focus:ring-red-200 transition-all"
+                          : "w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs resize-none outline-none focus:ring-2 focus:ring-primary/20 transition-all"
+                      }
                     />
+                    {errors.bio && (
+                      <p className="text-xs text-red-500 mt-1 font-medium">{errors.bio}</p>
+                    )}
                   </div>
                 </div>
               )}

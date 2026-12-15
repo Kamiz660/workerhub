@@ -223,7 +223,7 @@ describe("HomeClient mobile scroll behaviors", () => {
     await user.click(mobileLocBtn);
 
     const dropdown = document.getElementById("mobile-location-dropdown-list")!;
-    await user.click(within(dropdown).getByRole("option", { name: "Pala" }));
+    await user.click(within(dropdown).getByRole("option", { name: /^Pala\b/i }));
 
     expect(screen.getByText("Sufiyan")).toBeInTheDocument();
     expect(screen.queryByText("Ken Mathew")).not.toBeInTheDocument();
@@ -231,13 +231,13 @@ describe("HomeClient mobile scroll behaviors", () => {
     // Selecting Erattupetta also matches Sufiyan ("Erattupetta, Pala")
     await user.click(mobileLocBtn);
     const dropdown2 = document.getElementById("mobile-location-dropdown-list")!;
-    await user.click(within(dropdown2).getByRole("option", { name: "Erattupetta" }));
+    await user.click(within(dropdown2).getByRole("option", { name: /^Erattupetta\b/i }));
     expect(screen.getByText("Sufiyan")).toBeInTheDocument();
 
     // Selecting Kakkanad shows Chacko
     await user.click(mobileLocBtn);
     const dropdown3 = document.getElementById("mobile-location-dropdown-list")!;
-    await user.click(within(dropdown3).getByRole("option", { name: "Kakkanad" }));
+    await user.click(within(dropdown3).getByRole("option", { name: /^Kakkanad\b/i }));
     expect(screen.getByText("Chacko")).toBeInTheDocument();
     expect(screen.queryByText("Sufiyan")).not.toBeInTheDocument();
   });
@@ -329,5 +329,29 @@ describe("HomeClient mobile scroll behaviors", () => {
       expect(screen.getByText("Chacko")).toBeInTheDocument();
       expect(screen.queryByText(seedWorkers[0].name)).not.toBeInTheDocument();
     });
+  });
+
+  it("displays worker count indicator beside towns inside both mobile and desktop Location dropdowns", async () => {
+    const user = userEvent.setup();
+    render(<HomeClient initialWorkers={seedWorkers} initialDataComplete />);
+
+    const expectedCountText = `${seedWorkers.length} Workers`;
+
+    // Mobile Location dropdown
+    const mobileLocBtn = document.getElementById("location-input-mobile")!;
+    await user.pointer({ keys: "[MouseLeft]", target: mobileLocBtn });
+    const mobileDropdown = document.getElementById("mobile-location-dropdown-list");
+    expect(mobileDropdown).toBeInTheDocument();
+    expect(within(mobileDropdown!).getByText(expectedCountText)).toBeInTheDocument();
+
+    // Close mobile dropdown via its close button
+    await user.click(within(mobileDropdown!).getByRole("button", { name: "Close" }));
+
+    // Desktop Location dropdown
+    const desktopLocBtn = document.getElementById("location-input")!;
+    await user.pointer({ keys: "[MouseLeft]", target: desktopLocBtn });
+    const desktopDropdown = document.getElementById("desktop-location-dropdown-list");
+    expect(desktopDropdown).toBeInTheDocument();
+    expect(within(desktopDropdown!).getByText(expectedCountText)).toBeInTheDocument();
   });
 });

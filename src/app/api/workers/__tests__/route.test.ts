@@ -90,7 +90,7 @@ describe("POST /api/workers security", () => {
 
     const req = makeJsonRequest({
       id: "attacker-id",
-      name: "Test Worker",
+      name: "Arjun Nair",
       phone: "+91 98470 12345",
       category: "electrician",
       location: "Koothattukulam",
@@ -113,6 +113,7 @@ describe("POST /api/workers security", () => {
     expect(insertedObj.rating).toBe(0);
     expect(insertedObj.reviewCount).toBe(0);
     expect(insertedObj.jobsCompleted).toBe(0);
+    expect(insertedObj.phone).toBe("9847012345");
     expect(insertedObj.normalized_phone).toBe("9847012345");
 
     const json = await res.json();
@@ -314,5 +315,137 @@ describe("POST /api/workers security", () => {
     expect(res.status).toBe(429);
     expect(mockUpload).toHaveBeenCalledTimes(1);
     expect(mockRemove).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects invalid Indian mobile numbers and normalizes 0/+91/91 prefixes on direct API calls", async () => {
+    const invalidRes = await POST(
+      makeJsonRequest({
+        name: "Suresh Babu",
+        phone: "19496259353",
+        category: "electrician",
+        location: "Kochi",
+      })
+    );
+    expect(invalidRes.status).toBe(400);
+
+    const lowStartRes = await POST(
+      makeJsonRequest({
+        name: "Suresh Babu",
+        phone: "5876543210",
+        category: "electrician",
+        location: "Kochi",
+      })
+    );
+    expect(lowStartRes.status).toBe(400);
+
+    const mockSingle = vi.fn().mockResolvedValue({
+      data: {
+        id: "db-uuid-3",
+        name: "Suresh Babu",
+        profession: "Electrician",
+        category: "electrician",
+        rating: 0,
+        reviewCount: 0,
+        location: "Kochi",
+        experience: null,
+        jobsCompleted: 0,
+        hourlyRate: null,
+        bio: "",
+        services: ["General Electrician Services"],
+        verified: false,
+        available: true,
+        image: "",
+        status: "pending",
+      },
+      error: null,
+    });
+    const mockInsert = vi.fn((_payload: Record<string, unknown>) => ({
+      select: vi.fn(() => ({ single: mockSingle })),
+    }));
+    mockFrom.mockImplementation(() => ({
+      select: vi.fn(() => ({
+        eq: vi.fn(() => ({
+          or: vi.fn(() => ({ limit: vi.fn().mockResolvedValue({ data: [], error: null }) })),
+        })),
+      })),
+      insert: mockInsert,
+    }));
+
+    const validRes = await POST(
+      makeJsonRequest({
+        name: "Suresh Babu",
+        phone: "09876543210",
+        category: "electrician",
+        location: "Kochi",
+        formOpenedAt: Date.now() - 4000,
+      })
+    );
+    expect(validRes.status).toBe(201);
+    expect(mockInsert.mock.calls[0][0].phone).toBe("9876543210");
+    expect(mockInsert.mock.calls[0][0].normalized_phone).toBe("9876543210");
+  });
+
+  it("rejects links, repeated-char spam, placeholder/numeric names, vague locations, and <3s submissions on direct API calls", async () => {
+    const cases = [
+      {
+        name: "Test Worker",
+        phone: "9876543210",
+        category: "electrician",
+        location: "Kochi",
+      },
+      {
+        name: "Ravi 123",
+        phone: "9876543210",
+        category: "electrician",
+        location: "Kochi",
+      },
+      {
+        name: "Suresh Babu",
+        phone: "9876543210",
+        category: "electrician",
+        location: "Kerala",
+      },
+      {
+        name: "Suresh Babu",
+        phone: "9876543210",
+        category: "electrician",
+        location: "Kochi",
+        profession: "AB",
+      },
+      {
+        name: "Suresh Babu",
+        phone: "9876543210",
+        category: "electrician",
+        location: "Kochi",
+        bio: "Visit https://spam.example.com now",
+      },
+      {
+        name: "Suresh Babu",
+        phone: "9876543210",
+        category: "electrician",
+        location: "Kochi",
+        services: ["Wiring wa.me/919876543210"],
+      },
+      {
+        name: "Suresh Babu",
+        phone: "9876543210",
+        category: "electrician",
+        location: "Kochi",
+        bio: "Best work aaaa",
+      },
+      {
+        name: "Suresh Babu",
+        phone: "9876543210",
+        category: "electrician",
+        location: "Kochi",
+        formOpenedAt: Date.now() - 1000,
+      },
+    ];
+
+    for (const body of cases) {
+      const res = await POST(makeJsonRequest(body));
+      expect(res.status).toBe(400);
+    }
+    expect(mockRpc).not.toHaveBeenCalled();
   });
 });

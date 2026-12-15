@@ -1,7 +1,11 @@
 import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
-import { InsertWorkerSchema } from "@/lib/workers-api";
+import {
+  InsertWorkerSchema,
+  isSubmissionTooFast,
+  normalizeIndianMobile,
+} from "@/lib/workers-api";
 import type { Worker } from "@/lib/types";
 
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
@@ -48,8 +52,7 @@ function detectImageType(buffer: Buffer): DetectedImage | null {
 }
 
 export function normalizePhoneDigits(phone: string): string {
-  const digits = phone.replace(/\D/g, "");
-  return digits.length >= 10 ? digits.slice(-10) : digits;
+  return normalizeIndianMobile(phone);
 }
 
 function extractClientIp(request: NextRequest): string {
@@ -125,6 +128,14 @@ export async function POST(request: NextRequest) {
   // Honeypot check
   if (parsed.hp_website) {
     return NextResponse.json({ error: "Invalid submission." }, { status: 400 });
+  }
+
+  // Minimum submission time heuristic (3 seconds)
+  if (isSubmissionTooFast(parsed.formOpenedAt)) {
+    return NextResponse.json(
+      { error: "Please take a moment to review your details before submitting." },
+      { status: 400 }
+    );
   }
 
   // Atomic persistent IP rate limiting

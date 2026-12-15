@@ -125,9 +125,13 @@ export function HomeClient({
 
     const badges: LocationBadge[] = [];
     for (const town of ACTIVE_TOWNS) {
-      const count = activePool.filter((w) =>
-        w.location.toLowerCase().includes(town.value.toLowerCase())
-      ).length;
+      const count = activePool.filter((w) => {
+        const locLower = w.location.toLowerCase();
+        return (
+          locLower.includes(town.value.toLowerCase()) ||
+          town.aliases.some((alias) => locLower.includes(alias))
+        );
+      }).length;
       if (count > 0) {
         badges.push({ id: town.id, value: town.value, count });
       }
@@ -361,6 +365,7 @@ export function HomeClient({
     isLocating,
     detectedRequestArea,
     gpsLocationStatus,
+    locationBadges,
     onLocationSelect: handleLocationSelect,
     onGetCurrentLocation: handleGetCurrentLocation,
     onScrollToResults: scrollToResults,
