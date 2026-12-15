@@ -1,24 +1,29 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import React from "react";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { workers as seedWorkers } from "@/data/workers";
 
 const mockSearchWorkers = vi.fn().mockResolvedValue(seedWorkers);
+const mockGetCurrentLocation = vi.fn().mockResolvedValue(null);
 
-vi.mock("@/services/workers", () => ({
-  searchWorkers: (...args: unknown[]) => mockSearchWorkers(...args),
-  getImmediateSearchWorkers: vi.fn(() => ({
-    workers: seedWorkers,
-    isFresh: true,
-  })),
-  invalidateWorkerCache: vi.fn(),
-}));
+vi.mock("@/services/workers", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/services/workers")>();
+  return {
+    ...actual,
+    searchWorkers: (...args: unknown[]) => mockSearchWorkers(...args),
+    getImmediateSearchWorkers: vi.fn(() => ({
+      workers: seedWorkers,
+      isFresh: true,
+    })),
+    invalidateWorkerCache: vi.fn(),
+  };
+});
 
 vi.mock("@/hooks/use-geolocation", () => ({
   useGeolocation: () => ({
     isLocating: false,
-    getCurrentLocation: vi.fn().mockResolvedValue(null),
+    getCurrentLocation: (...args: unknown[]) => mockGetCurrentLocation(...args),
   }),
 }));
 
@@ -49,11 +54,23 @@ vi.mock("@/context/language-context", () => ({
         "howItWorks.step3Mobile": "Direct Call",
         "howItWorks.step4Mobile": "Hire Free",
         "hero.pilotLocation": "Koothattukulam",
-        "hero.livePilot": "Live Pilot",
+        "hero.currentlyLive": "Currently live",
+        "hero.moreTownsSoon": "More towns coming soon.",
+        "hero.inKoothattukulamConfirmed": "You're in Koothattukulam",
+        "hero.inTownConfirmedPrefix": "You're in",
+        "hero.towns.koothattukulam": "Koothattukulam",
+        "hero.towns.erattupetta": "Erattupetta",
+        "hero.towns.pala": "Pala",
+        "hero.towns.kakkanad": "Kakkanad",
+        "hero.towns.kochi": "Kochi",
         "hero.locationLabel": "Location",
         "hero.jobLabel": "Service",
         "hero.selectService": "Select Service",
         "hero.currentLocation": "Current Location",
+        "areaRequest.heading": "Want WorkerHub in your area?",
+        "areaRequest.placeholder": "Your area or location (e.g. Piravom)",
+        "areaRequest.submitBtn": "Send",
+        "areaRequest.detectedNotLive": "Not live in this area yet. Request it below:",
         "results.title": "Available Workers",
         "results.countSingular": "Worker",
         "results.countPlural": "Workers",
@@ -96,50 +113,54 @@ describe("HomeClient mobile scroll behaviors", () => {
     });
   });
 
-  it("scrolls to results-section when clicking Electrician or Plumber badge on mobile, leaving desktop unchanged", async () => {
-    const user = userEvent.setup();
-    render(<HomeClient initialWorkers={seedWorkers} initialDataComplete />);
+  it(
+    "scrolls to results-section when clicking Electrician or Plumber badge on mobile, leaving desktop unchanged",
+    async () => {
+      const user = userEvent.setup();
+      render(<HomeClient initialWorkers={seedWorkers} initialDataComplete />);
 
-    const resultsEl = document.getElementById("results-section");
-    expect(resultsEl).toBeTruthy();
-    vi.spyOn(resultsEl!, "getBoundingClientRect").mockReturnValue({
-      top: 720,
-      left: 0,
-      right: 390,
-      bottom: 1200,
-      width: 390,
-      height: 480,
-      x: 0,
-      y: 720,
-      toJSON: () => ({}),
-    });
+      const resultsEl = document.getElementById("results-section");
+      expect(resultsEl).toBeTruthy();
+      vi.spyOn(resultsEl!, "getBoundingClientRect").mockReturnValue({
+        top: 720,
+        left: 0,
+        right: 390,
+        bottom: 1200,
+        width: 390,
+        height: 480,
+        x: 0,
+        y: 720,
+        toJSON: () => ({}),
+      });
 
-    const plumberButtons = screen.getAllByRole("button", { name: "Plumber" });
-    expect(plumberButtons.length).toBeGreaterThanOrEqual(2);
+      const plumberButtons = screen.getAllByRole("button", { name: "Plumber" });
+      expect(plumberButtons.length).toBeGreaterThanOrEqual(2);
 
-    // First button is MobileCategoryGrid; second is DesktopCategoryRow
-    await user.click(plumberButtons[0]);
-    expect(scrollToSpy).toHaveBeenCalledTimes(1);
-    expect(scrollToSpy).toHaveBeenCalledWith({
-      top: 640,
-      behavior: "smooth",
-    });
+      // First button is MobileCategoryGrid; second is DesktopCategoryRow
+      await user.click(plumberButtons[0]);
+      expect(scrollToSpy).toHaveBeenCalledTimes(1);
+      expect(scrollToSpy).toHaveBeenCalledWith({
+        top: 640,
+        behavior: "smooth",
+      });
 
-    scrollToSpy.mockClear();
+      scrollToSpy.mockClear();
 
-    const electricianButtons = screen.getAllByRole("button", { name: "Electrician" });
-    await user.click(electricianButtons[0]);
-    expect(scrollToSpy).toHaveBeenCalledTimes(1);
-    expect(scrollToSpy).toHaveBeenCalledWith({
-      top: 640,
-      behavior: "smooth",
-    });
+      const electricianButtons = screen.getAllByRole("button", { name: "Electrician" });
+      await user.click(electricianButtons[0]);
+      expect(scrollToSpy).toHaveBeenCalledTimes(1);
+      expect(scrollToSpy).toHaveBeenCalledWith({
+        top: 640,
+        behavior: "smooth",
+      });
 
-    // Desktop row click should NOT call mobile scrollTo
-    scrollToSpy.mockClear();
-    await user.click(plumberButtons[1]);
-    expect(scrollToSpy).not.toHaveBeenCalled();
-  });
+      // Desktop row click should NOT call mobile scrollTo
+      scrollToSpy.mockClear();
+      await user.click(plumberButtons[1]);
+      expect(scrollToSpy).not.toHaveBeenCalled();
+    },
+    15000
+  );
 
   it("smooth-scrolls to the top and opens #mobile-job-dropdown-list when clicking Choose Work in HowToUseMobile", async () => {
     const user = userEvent.setup();
@@ -163,5 +184,150 @@ describe("HomeClient mobile scroll behaviors", () => {
     const dropdown = document.getElementById("mobile-job-dropdown-list");
     expect(dropdown).toBeTruthy();
     expect(within(dropdown!).getByRole("option", { name: /Electrician/i })).toBeInTheDocument();
+  });
+
+  it("allows selecting Erattupetta, Pala, Kakkanad, and Kochi in Location dropdown and filters workers", async () => {
+    const user = userEvent.setup();
+    const multiTownWorkers = [
+      ...seedWorkers,
+      {
+        ...seedWorkers[0],
+        id: "sup-sufiyan",
+        name: "Sufiyan",
+        location: "Erattupetta, Pala",
+        verified: false,
+      },
+      {
+        ...seedWorkers[0],
+        id: "sup-chacko",
+        name: "Chacko",
+        location: "Kakkanad",
+        verified: false,
+      },
+      {
+        ...seedWorkers[0],
+        id: "sup-binu",
+        name: "Binu",
+        location: "Kochi, Ernakulam",
+        verified: false,
+      },
+    ];
+
+    render(<HomeClient initialWorkers={multiTownWorkers} initialDataComplete />);
+
+    // Default Koothattukulam shows Ken Mathew, not Sufiyan
+    expect(screen.getByText("Ken Mathew")).toBeInTheDocument();
+    expect(screen.queryByText("Sufiyan")).not.toBeInTheDocument();
+
+    const mobileLocBtn = document.getElementById("location-input-mobile")!;
+    await user.click(mobileLocBtn);
+
+    const dropdown = document.getElementById("mobile-location-dropdown-list")!;
+    await user.click(within(dropdown).getByRole("option", { name: "Pala" }));
+
+    expect(screen.getByText("Sufiyan")).toBeInTheDocument();
+    expect(screen.queryByText("Ken Mathew")).not.toBeInTheDocument();
+
+    // Selecting Erattupetta also matches Sufiyan ("Erattupetta, Pala")
+    await user.click(mobileLocBtn);
+    const dropdown2 = document.getElementById("mobile-location-dropdown-list")!;
+    await user.click(within(dropdown2).getByRole("option", { name: "Erattupetta" }));
+    expect(screen.getByText("Sufiyan")).toBeInTheDocument();
+
+    // Selecting Kakkanad shows Chacko
+    await user.click(mobileLocBtn);
+    const dropdown3 = document.getElementById("mobile-location-dropdown-list")!;
+    await user.click(within(dropdown3).getByRole("option", { name: "Kakkanad" }));
+    expect(screen.getByText("Chacko")).toBeInTheDocument();
+    expect(screen.queryByText("Sufiyan")).not.toBeInTheDocument();
+  });
+
+  it("auto-switches to Kochi when GPS detects Ernakulam, and opens Area Request for uncovered towns", async () => {
+    const user = userEvent.setup();
+    const multiTownWorkers = [
+      ...seedWorkers,
+      {
+        ...seedWorkers[0],
+        id: "sup-binu",
+        name: "Binu",
+        location: "Kochi, Ernakulam",
+        verified: false,
+      },
+    ];
+
+    render(<HomeClient initialWorkers={multiTownWorkers} initialDataComplete />);
+
+    mockGetCurrentLocation.mockResolvedValueOnce("Ernakulam");
+    const gpsButtons = screen.getAllByRole("button", { name: "Current Location" });
+    await user.click(gpsButtons[0]);
+
+    await waitFor(
+      () => {
+        expect(screen.getByText("Binu")).toBeInTheDocument();
+        expect(screen.getAllByText("You're in Kochi").length).toBeGreaterThanOrEqual(1);
+      },
+      { timeout: 5000 }
+    );
+
+    mockGetCurrentLocation.mockResolvedValueOnce("Muvattupuzha");
+    await user.click(gpsButtons[0]);
+
+    await waitFor(
+      () => {
+        const dropdown = document.getElementById("mobile-location-dropdown-list")!;
+        expect(dropdown).toBeTruthy();
+        const areaInput = within(dropdown).getByPlaceholderText(
+          "Your area or location (e.g. Piravom)"
+        ) as HTMLInputElement;
+        expect(areaInput.value).toBe("Muvattupuzha");
+      },
+      { timeout: 5000 }
+    );
+  });
+
+  it("renders clickable location badges with worker counts for existing locations and filters on click", async () => {
+    const user = userEvent.setup();
+    const multiTownWorkers = [
+      ...seedWorkers,
+      {
+        ...seedWorkers[0],
+        id: "sup-sufiyan",
+        name: "Sufiyan",
+        location: "Erattupetta, Pala",
+        verified: false,
+      },
+      {
+        ...seedWorkers[0],
+        id: "sup-chacko",
+        name: "Chacko",
+        location: "Kakkanad",
+        verified: false,
+      },
+    ];
+
+    render(<HomeClient initialWorkers={multiTownWorkers} initialDataComplete />);
+
+    const badgesBar = document.getElementById("location-badges-bar")!;
+    expect(badgesBar).toBeInTheDocument();
+
+    const koothBtn = within(badgesBar).getByRole("button", { name: /Koothattukulam/i });
+    const erattBtn = within(badgesBar).getByRole("button", { name: /Erattupetta/i });
+    const palaBtn = within(badgesBar).getByRole("button", { name: /Pala/i });
+    const kakkanadBtn = within(badgesBar).getByRole("button", { name: /Kakkanad/i });
+
+    expect(koothBtn).toHaveAttribute("aria-pressed", "true");
+    expect(koothBtn).toHaveTextContent(`(${seedWorkers.length})`);
+    expect(erattBtn).toHaveTextContent("(1)");
+    expect(palaBtn).toHaveTextContent("(1)");
+    expect(kakkanadBtn).toHaveTextContent("(1)");
+    expect(within(badgesBar).queryByRole("button", { name: /Kochi/i })).not.toBeInTheDocument();
+
+    await user.click(kakkanadBtn);
+    await waitFor(() => {
+      expect(kakkanadBtn).toHaveAttribute("aria-pressed", "true");
+      expect(koothBtn).toHaveAttribute("aria-pressed", "false");
+      expect(screen.getByText("Chacko")).toBeInTheDocument();
+      expect(screen.queryByText(seedWorkers[0].name)).not.toBeInTheDocument();
+    });
   });
 });

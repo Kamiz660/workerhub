@@ -61,6 +61,14 @@ export const en = {
     currentlyLive: "Currently live",
     moreTownsSoon: "More towns coming soon.",
     inKoothattukulamConfirmed: "You're in Koothattukulam",
+    inTownConfirmedPrefix: "You're in",
+    towns: {
+      koothattukulam: "Koothattukulam",
+      erattupetta: "Erattupetta",
+      pala: "Pala",
+      kakkanad: "Kakkanad",
+      kochi: "Kochi",
+    },
     trustChips: {
       verified: "Verified Professionals",
       direct: "Direct WhatsApp/Call",

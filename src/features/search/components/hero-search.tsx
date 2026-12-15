@@ -17,6 +17,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
+import { ACTIVE_TOWNS } from "@/lib/constants";
 import { trackMetaConversion } from "@/lib/meta-tracker";
 import { AreaRequestForm } from "@/components/shared/area-request-form";
 
@@ -45,6 +46,7 @@ interface HeroSearchProps {
   isLocating: boolean;
   detectedRequestArea?: string | null;
   gpsLocationStatus?: "in-pilot" | "outside-pilot" | null;
+  onLocationSelect?: (townValue: string) => void;
   onGetCurrentLocation: () => void;
   onScrollToResults: () => void;
 }
@@ -90,11 +92,27 @@ function RotatingPlaceholder({
   );
 }
 
+function getTownDisplayName(
+  townValue: string,
+  t: (key: string) => string
+): string {
+  const match = ACTIVE_TOWNS.find(
+    (item) => item.value.toLowerCase() === townValue.trim().toLowerCase()
+  );
+  if (!match) return townValue || t("hero.pilotLocation");
+  const translated = t(`hero.towns.${match.id}`);
+  return translated === `hero.towns.${match.id}` ? match.value : translated;
+}
+
 function LocationPilotDropdown({
+  selectedLocation,
+  onSelectLocation,
   onClose,
   detectedRequestArea,
   gpsLocationStatus,
 }: {
+  selectedLocation: string;
+  onSelectLocation: (townValue: string) => void;
   onClose: () => void;
   detectedRequestArea?: string | null;
   gpsLocationStatus?: "in-pilot" | "outside-pilot" | null;
@@ -103,33 +121,63 @@ function LocationPilotDropdown({
 
   return (
     <>
-      <div className="px-3.5 pt-3 pb-2.5 border-b border-slate-100 flex items-start justify-between gap-2 bg-slate-50/60">
-        <div className="flex items-start gap-2.5 min-w-0">
-          <span className="mt-0.5 w-5 h-5 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-600 flex items-center justify-center shrink-0">
-            <Check className="h-3 w-3" />
-          </span>
-          <div className="min-w-0">
-            <div className="flex items-center flex-wrap gap-1.5">
-              <span className="text-xs sm:text-sm font-bold text-slate-900">
-                {t("hero.pilotLocation")}
-              </span>
-              <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-2 py-0.5 rounded-full">
-                {t("hero.currentlyLive")}
-              </span>
-            </div>
-            <p className="text-[11px] text-slate-500 mt-0.5 leading-relaxed">
-              {t("hero.moreTownsSoon")}
-            </p>
-          </div>
+      <div className="px-3.5 pt-3 pb-2.5 border-b border-slate-100 bg-slate-50/60">
+        <div className="flex items-center justify-between gap-2 mb-2">
+          <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+            {t("hero.currentlyLive")}
+          </p>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="w-6 h-6 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close"
-          className="w-6 h-6 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
-        >
-          <X className="h-3.5 w-3.5" />
-        </button>
+        <div className="flex flex-col gap-1" role="listbox" aria-label={t("hero.locationLabel")}>
+          {ACTIVE_TOWNS.map((town) => {
+            const isSelected =
+              selectedLocation.trim().toLowerCase() === town.value.toLowerCase();
+            const label = getTownDisplayName(town.value, t);
+            return (
+              <button
+                key={town.id}
+                type="button"
+                role="option"
+                aria-selected={isSelected}
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onSelectLocation(town.value);
+                }}
+                onClick={(e) => {
+                  if (e.detail === 0) {
+                    onSelectLocation(town.value);
+                  }
+                }}
+                className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-left text-xs sm:text-sm transition-colors cursor-pointer ${
+                  isSelected
+                    ? "bg-primary/10 text-primary font-bold"
+                    : "text-slate-700 hover:bg-white hover:text-slate-900 font-semibold"
+                }`}
+              >
+                <span className="flex items-center gap-2 min-w-0">
+                  <MapPin className={`h-3.5 w-3.5 shrink-0 ${isSelected ? "text-primary" : "text-slate-400"}`} />
+                  <span className="truncate">{label}</span>
+                </span>
+                {isSelected && (
+                  <span className="w-5 h-5 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-600 flex items-center justify-center shrink-0">
+                    <Check className="h-3 w-3" />
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+        <p className="text-[11px] text-slate-500 mt-2 leading-relaxed">
+          {t("hero.moreTownsSoon")}
+        </p>
       </div>
       <AreaRequestForm
         variant="dropdown"
@@ -148,6 +196,8 @@ function LocationPilotDropdown({
  * Mobile Hero + Search Card
  */
 export function MobileHeroSearch({
+  locationQuery,
+  setLocationQuery,
   jobQuery,
   setJobQuery,
   showLocationDropdown,
@@ -157,6 +207,7 @@ export function MobileHeroSearch({
   isLocating,
   detectedRequestArea,
   gpsLocationStatus,
+  onLocationSelect,
   onGetCurrentLocation,
   onScrollToResults,
 }: HeroSearchProps) {
@@ -166,6 +217,15 @@ export function MobileHeroSearch({
   const lastDropdownClosedAt = useRef(0);
 
   const jobExamples = language === "en" ? jobExamplesEn : jobExamplesMl;
+  const activeTownLabel = getTownDisplayName(locationQuery, t);
+  const handleSelectTown = (townValue: string) => {
+    if (onLocationSelect) {
+      onLocationSelect(townValue);
+    } else {
+      setLocationQuery?.(townValue);
+      setShowLocationDropdown(false);
+    }
+  };
 
   // Handle outside clicks and keyboard navigation for dropdowns
   // Uses pointerdown (same event type as toggle buttons) so stopPropagation
@@ -260,12 +320,12 @@ export function MobileHeroSearch({
                 }
               }}
               className="w-full bg-white border border-gray-200/90 focus:border-primary/50 focus:ring-2 focus:ring-primary/20 rounded-xl pl-11 pr-[156px] py-3.5 text-sm font-semibold text-gray-900 text-left outline-none transition-[border-color,box-shadow] shadow-sm flex items-center cursor-pointer"
-              aria-label={`${t("hero.locationLabel")}: ${t("hero.pilotLocation")}`}
+              aria-label={`${t("hero.locationLabel")}: ${activeTownLabel}`}
               aria-expanded={showLocationDropdown}
               aria-haspopup="dialog"
               aria-controls="mobile-location-dropdown-list"
             >
-              <span className="truncate">{t("hero.pilotLocation")}</span>
+              <span className="truncate">{activeTownLabel}</span>
               <ChevronDown
                 className={`h-4.5 w-4.5 text-gray-400 pointer-events-none transition-transform duration-150 absolute right-[132px] top-1/2 -translate-y-1/2 ${
                   showLocationDropdown ? "rotate-180 text-primary" : ""
@@ -302,6 +362,8 @@ export function MobileHeroSearch({
                 className="absolute top-[105%] left-0 right-0 w-full bg-white border border-slate-200 rounded-xl shadow-lg z-50 max-h-96 overflow-y-auto mt-1 transition-opacity duration-150 ease-out motion-reduce:transition-none"
               >
                 <LocationPilotDropdown
+                  selectedLocation={locationQuery}
+                  onSelectLocation={handleSelectTown}
                   onClose={() => setShowLocationDropdown(false)}
                   detectedRequestArea={detectedRequestArea}
                   gpsLocationStatus={gpsLocationStatus}
@@ -312,7 +374,11 @@ export function MobileHeroSearch({
           {gpsLocationStatus === "in-pilot" && (
             <p className="mt-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700" role="status">
               <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-              <span>{t("hero.inKoothattukulamConfirmed")}</span>
+              <span>
+                {locationQuery.trim().toLowerCase() === "koothattukulam"
+                  ? t("hero.inKoothattukulamConfirmed")
+                  : `${t("hero.inTownConfirmedPrefix")} ${activeTownLabel}`}
+              </span>
             </p>
           )}
         </div>
@@ -462,7 +528,7 @@ export function MobileHeroSearch({
               return;
             }
             onScrollToResults();
-            const query = jobQuery.trim() || t("hero.pilotLocation");
+            const query = jobQuery.trim() || activeTownLabel;
             if (query) {
               trackMetaConversion("Search", { search_string: query });
             }
@@ -481,6 +547,8 @@ export function MobileHeroSearch({
  * Desktop Hero + Search Section
  */
 export function DesktopHeroSearch({
+  locationQuery,
+  setLocationQuery,
   jobQuery,
   setJobQuery,
   showLocationDropdown,
@@ -490,6 +558,7 @@ export function DesktopHeroSearch({
   isLocating,
   detectedRequestArea,
   gpsLocationStatus,
+  onLocationSelect,
   onGetCurrentLocation,
   onScrollToResults,
 }: HeroSearchProps) {
@@ -499,6 +568,15 @@ export function DesktopHeroSearch({
   const lastDropdownClosedAt = useRef(0);
 
   const jobExamples = language === "en" ? jobExamplesEn : jobExamplesMl;
+  const activeTownLabel = getTownDisplayName(locationQuery, t);
+  const handleSelectTown = (townValue: string) => {
+    if (onLocationSelect) {
+      onLocationSelect(townValue);
+    } else {
+      setLocationQuery?.(townValue);
+      setShowLocationDropdown(false);
+    }
+  };
 
   // Handle outside clicks and keyboard navigation for dropdowns
   // Uses pointerdown (same event type as toggle buttons) so stopPropagation
@@ -583,12 +661,12 @@ export function DesktopHeroSearch({
                     }
                   }}
                   className="w-full bg-white border border-gray-200/90 hover:border-gray-300 focus:border-primary/50 focus:ring-2 focus:ring-primary/20 rounded-xl pl-11 pr-18 py-3.5 text-sm font-semibold text-gray-900 text-left outline-none transition-[border-color,box-shadow] shadow-md flex items-center gap-2 cursor-pointer"
-                  aria-label={`${t("hero.locationLabel")}: ${t("hero.pilotLocation")}`}
+                  aria-label={`${t("hero.locationLabel")}: ${activeTownLabel}`}
                   aria-expanded={showLocationDropdown}
                   aria-haspopup="dialog"
                   aria-controls="desktop-location-dropdown-list"
                 >
-                  <span className="truncate">{t("hero.pilotLocation")}</span>
+                  <span className="truncate">{activeTownLabel}</span>
                   <ChevronDown
                     className={`h-4 w-4 text-gray-400 pointer-events-none transition-transform duration-150 absolute right-11 top-1/2 -translate-y-1/2 ${
                       showLocationDropdown ? "rotate-180 text-primary" : ""
@@ -624,7 +702,11 @@ export function DesktopHeroSearch({
               {gpsLocationStatus === "in-pilot" && (
                 <p className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 ml-1" role="status">
                   <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-                  <span>{t("hero.inKoothattukulamConfirmed")}</span>
+                  <span>
+                    {locationQuery.trim().toLowerCase() === "koothattukulam"
+                      ? t("hero.inKoothattukulamConfirmed")
+                      : `${t("hero.inTownConfirmedPrefix")} ${activeTownLabel}`}
+                  </span>
                 </p>
               )}
 
@@ -638,6 +720,8 @@ export function DesktopHeroSearch({
                   className="absolute top-[105%] left-0 right-0 bg-white border border-slate-200 rounded-xl shadow-lg max-h-96 overflow-y-auto z-50 mt-1 transition-opacity duration-150 ease-out motion-reduce:transition-none"
                 >
                   <LocationPilotDropdown
+                    selectedLocation={locationQuery}
+                    onSelectLocation={handleSelectTown}
                     onClose={() => setShowLocationDropdown(false)}
                     detectedRequestArea={detectedRequestArea}
                     gpsLocationStatus={gpsLocationStatus}
@@ -772,7 +856,7 @@ export function DesktopHeroSearch({
             <button
               onClick={() => {
                 onScrollToResults();
-                const query = jobQuery.trim() || t("hero.pilotLocation");
+                const query = jobQuery.trim() || activeTownLabel;
                 if (query) {
                   trackMetaConversion("Search", { search_string: query });
                 }

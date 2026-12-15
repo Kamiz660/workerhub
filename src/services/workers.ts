@@ -151,6 +151,19 @@ function filterWorkersList(
     });
 }
 
+/** Filter any worker list by location and job query (supporting Malayalam labels). */
+export function filterWorkers(
+  list: Worker[],
+  locationQuery: string,
+  jobQuery: string
+): Worker[] {
+  const { mappedLocation, mappedJob } = normalizeSearchParams(
+    locationQuery,
+    jobQuery
+  );
+  return filterWorkersList(list, mappedLocation, mappedJob);
+}
+
 /** Deduplicate and merge local and remote worker lists (remote takes precedence). */
 function mergeWorkers(localList: Worker[], remoteList: Worker[]): Worker[] {
   const workerMap = new Map<string, Worker>();

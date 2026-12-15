@@ -61,6 +61,14 @@ export const ml = {
     currentlyLive: "നിലവിൽ ലഭ്യം",
     moreTownsSoon: "കൂടുതൽ സ്ഥലങ്ങൾ ഉടൻ വരുന്നു.",
     inKoothattukulamConfirmed: "നിങ്ങൾ കൂത്താട്ടുകുളത്താണ്",
+    inTownConfirmedPrefix: "തിരഞ്ഞെടുത്ത സ്ഥലം:",
+    towns: {
+      koothattukulam: "കൂത്താട്ടുകുളം",
+      erattupetta: "ഈരാറ്റുപേട്ട",
+      pala: "പാലാ",
+      kakkanad: "കാക്കനാട്",
+      kochi: "കൊച്ചി",
+    },
     trustChips: {
       verified: "വെരിഫൈഡ് തൊഴിലാളികൾ",
       direct: "നേരിട്ട് വിളിക്കാം / വാട്സ്ആപ്പ് ചെയ്യാം",

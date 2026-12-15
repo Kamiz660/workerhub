@@ -22,6 +22,7 @@ import {
   AlertCircle,
   Check,
   Compass,
+  Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -36,6 +37,7 @@ import type { Worker, Review } from "@/lib/types";
 import { useLanguage } from "@/context/language-context";
 import { useAuth } from "@/context/auth-context";
 import { AuthDialog } from "@/components/shared/auth-dialog";
+import { RequestRemovalDialog } from "@/components/shared/request-removal-dialog";
 import { getTelLink, getWhatsAppLink } from "@/lib/contact";
 import { trackMetaConversion } from "@/lib/meta-tracker";
 import { trackClarityEvent } from "@/lib/clarity";
@@ -77,6 +79,7 @@ export function WorkerProfileClient({
   const [reportReason, setReportReason] = useState("");
   const [reportSubmitted, setReportSubmitted] = useState(false);
   const [isSubmittingReport, setIsSubmittingReport] = useState(false);
+  const [removalDialogOpen, setRemovalDialogOpen] = useState(false);
 
   useEffect(() => {
     trackMetaConversion("ViewContent", {
@@ -845,7 +848,7 @@ export function WorkerProfileClient({
                 </div>
 
                 {/* Mobile Report Profile Link */}
-                <div className="text-center sm:text-left pt-1 pb-4 block lg:hidden">
+                <div className="flex flex-col items-center sm:items-start gap-2 pt-1 pb-4 lg:hidden">
                   <button
                     onClick={() => setReportDialogOpen(true)}
                     className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
@@ -854,6 +857,17 @@ export function WorkerProfileClient({
                     <Flag className="h-3.5 w-3.5" />
                     <span>
                       {language === "en" ? "Report this profile" : "പ്രൊഫൈൽ റിപ്പോർട്ട് ചെയ്യുക"}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setRemovalDialogOpen(true)}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-100 hover:text-red-700 transition-colors cursor-pointer"
+                    id="mobile-request-removal-btn"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    <span>
+                      {language === "en" ? "Request removal" : "നീക്കം ചെയ്യാൻ അഭ്യർത്ഥിക്കുക"}
                     </span>
                   </button>
                 </div>
@@ -948,7 +962,7 @@ export function WorkerProfileClient({
                   </span>
                 </div>
 
-                <div className="text-center pt-1">
+                <div className="flex flex-col items-center gap-2.5 pt-1">
                   <button
                     onClick={() => setReportDialogOpen(true)}
                     className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
@@ -957,6 +971,17 @@ export function WorkerProfileClient({
                     <Flag className="h-3.5 w-3.5" />
                     <span>
                       {language === "en" ? "Report this profile" : "പ്രൊഫൈൽ റിപ്പോർട്ട് ചെയ്യുക"}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setRemovalDialogOpen(true)}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-100 hover:text-red-700 transition-colors cursor-pointer"
+                    id="desktop-request-removal-btn"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    <span>
+                      {language === "en" ? "Request removal" : "നീക്കം ചെയ്യാൻ അഭ്യർത്ഥിക്കുക"}
                     </span>
                   </button>
                 </div>
@@ -1082,6 +1107,13 @@ export function WorkerProfileClient({
         onOpenChange={setAuthDialogOpen}
         initialMode="login"
         contextReason="write_review"
+      />
+
+      <RequestRemovalDialog
+        open={removalDialogOpen}
+        onOpenChange={setRemovalDialogOpen}
+        workerId={worker.id}
+        workerName={worker.name}
       />
     </>
   );

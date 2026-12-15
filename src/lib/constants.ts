@@ -18,3 +18,26 @@ export const GOOGLE_FORM_FEEDBACK_URL = "https://forms.gle/nRf2zJcHXJi2dejn6";
  * Public owner contact email displayed in the footer and Organization JSON-LD.
  */
 export const SUPPORT_EMAIL = "official.kazeren@gmail.com";
+
+/**
+ * Active selectable towns shown in the homepage Location dropdown.
+ * Ordered with Koothattukulam first (default), followed by nearby active towns.
+ */
+export const ACTIVE_TOWNS = [
+  { id: "koothattukulam", value: "Koothattukulam", aliases: ["koothattukulam"] },
+  { id: "erattupetta", value: "Erattupetta", aliases: ["erattupetta"] },
+  { id: "pala", value: "Pala", aliases: ["pala", "paala"] },
+  { id: "kakkanad", value: "Kakkanad", aliases: ["kakkanad"] },
+  { id: "kochi", value: "Kochi", aliases: ["kochi", "ernakulam", "cochin"] },
+] as const;
+
+export function matchActiveTown(detectedCity: string): string | null {
+  const normalized = detectedCity.trim().toLowerCase();
+  if (!normalized) return null;
+  for (const town of ACTIVE_TOWNS) {
+    if (town.aliases.some((alias) => normalized.includes(alias))) {
+      return town.value;
+    }
+  }
+  return null;
+}

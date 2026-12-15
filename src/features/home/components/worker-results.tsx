@@ -1,11 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { Users, X, ChevronRight, Plus, Loader2, HelpCircle, ArrowUpRight } from "lucide-react";
+import { Users, X, ChevronRight, Plus, Loader2, HelpCircle, ArrowUpRight, MapPin } from "lucide-react";
 import { WorkerCard } from "@/components/workers/worker-card";
 import { EVENTS, GOOGLE_FORM_FEEDBACK_URL } from "@/lib/constants";
 import type { Worker } from "@/lib/types";
 import { useLanguage } from "@/context/language-context";
+
+export interface LocationBadge {
+  id?: string;
+  value: string;
+  count: number;
+}
 
 interface WorkerResultsProps {
   workers: Worker[];
@@ -13,6 +19,8 @@ interface WorkerResultsProps {
   jobQuery: string;
   onClearFilters: () => void;
   isLoading?: boolean;
+  locationBadges?: LocationBadge[];
+  onLocationSelect?: (location: string) => void;
 }
 
 /**
@@ -24,6 +32,8 @@ export function WorkerResults({
   jobQuery,
   onClearFilters,
   isLoading = false,
+  locationBadges,
+  onLocationSelect,
 }: WorkerResultsProps) {
   const { t, language } = useLanguage();
   const openModal = () =>
@@ -57,6 +67,51 @@ export function WorkerResults({
 
   return (
     <section className="lg:col-span-9 flex flex-col gap-5" id="results-section">
+      {locationBadges && locationBadges.length > 0 && onLocationSelect && (
+        <div
+          className="flex flex-wrap items-center gap-2"
+          role="group"
+          aria-label={t("hero.locationLabel")}
+          id="location-badges-bar"
+        >
+          {locationBadges.map((badge) => {
+            const isSelected =
+              locationQuery.trim().toLowerCase() === badge.value.toLowerCase();
+            const translated = badge.id ? t(`hero.towns.${badge.id}`) : badge.value;
+            const label =
+              badge.id && translated !== `hero.towns.${badge.id}`
+                ? translated
+                : badge.value;
+            return (
+              <button
+                key={badge.value}
+                type="button"
+                aria-pressed={isSelected}
+                onClick={() => onLocationSelect(badge.value)}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
+                  isSelected
+                    ? "bg-primary text-white border-primary shadow-xs"
+                    : "bg-white text-slate-700 border-slate-200 hover:border-primary/40 hover:bg-primary/5"
+                }`}
+              >
+                <MapPin
+                  className={`h-3.5 w-3.5 shrink-0 ${
+                    isSelected ? "text-white" : "text-primary"
+                  }`}
+                />
+                <span>{label}</span>
+                <span
+                  className={`text-[11px] font-bold ${
+                    isSelected ? "text-white/90" : "text-slate-500"
+                  }`}
+                >
+                  ({badge.count})
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
       <div className="flex items-center justify-between border-b border-gray-100 pb-2 sm:pb-3">
         <div className="flex items-center gap-2">
           <h2 className="text-base sm:text-2xl font-bold text-gray-900 flex items-center gap-1.5 sm:gap-2">

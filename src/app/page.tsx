@@ -22,14 +22,11 @@ export const metadata: Metadata = {
 
 export default async function HomePage() {
   const { workers: allWorkers, source } = await getAllWorkersServer(false);
-  const koothattukulamWorkers = allWorkers.filter((w) =>
-    w.location.toLowerCase().includes("koothattukulam")
-  );
   const qualifyingPages = getQualifyingTradeLocationPairs(allWorkers);
 
   return (
     <HomeClient
-      initialWorkers={koothattukulamWorkers}
+      initialWorkers={allWorkers}
       initialDataComplete={source === "supabase"}
     >
       {qualifyingPages.length > 0 && (

@@ -76,3 +76,20 @@ export function getWhatsAppLink(
   }
   return `https://wa.me/${normalizedPhone}`;
 }
+
+/**
+ * Strip formatting characters and normalize Indian mobile prefixes (+91, 91, leading 0).
+ */
+export function normalizeIndianMobile(raw: string): string {
+  const compact = raw.trim().replace(/[\s().-]/g, "");
+  if (compact.startsWith("+91")) {
+    return compact.slice(3);
+  }
+  if (compact.startsWith("91") && compact.length === 12) {
+    return compact.slice(2);
+  }
+  if (compact.startsWith("0") && compact.length === 11) {
+    return compact.slice(1);
+  }
+  return compact;
+}

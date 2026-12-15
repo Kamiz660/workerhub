@@ -5,9 +5,10 @@ import {
   searchWorkers,
   getImmediateSearchWorkers,
   invalidateWorkerCache,
+  filterWorkers,
 } from "@/services/workers";
 import { useGeolocation } from "@/hooks/use-geolocation";
-import { EVENTS } from "@/lib/constants";
+import { EVENTS, ACTIVE_TOWNS, matchActiveTown } from "@/lib/constants";
 import { trackMetaConversion } from "@/lib/meta-tracker";
 import { useLanguage } from "@/context/language-context";
 import { getPendingSubmissions } from "@/lib/pending-submissions";
@@ -18,7 +19,7 @@ import { MobileHeroSearch, DesktopHeroSearch } from "@/features/search/component
 import { MobileCtaBanner, DesktopCtaBanner } from "@/features/home/components/cta-banner";
 import { HowToUseMobile, HowToUseDesktop } from "@/features/home/components/how-to-use";
 import { MobileCategoryGrid, DesktopCategoryRow } from "@/features/home/components/category-grid";
-import { WorkerResults } from "@/features/home/components/worker-results";
+import { WorkerResults, type LocationBadge } from "@/features/home/components/worker-results";
 
 interface HomeClientProps {
   initialWorkers: Worker[];
@@ -57,11 +58,21 @@ export function HomeClient({
   );
 
   const baseWorkers = useMemo(() => {
+    if (initialDataComplete) {
+      return filterWorkers(initialWorkers, deferredLocationQuery, deferredJobQuery);
+    }
     if (isDefaultQuery && initialWorkers.length >= immediate.workers.length) {
-      return initialWorkers;
+      return filterWorkers(initialWorkers, "Koothattukulam", "");
     }
     return immediate.workers;
-  }, [isDefaultQuery, initialWorkers, immediate.workers]);
+  }, [
+    initialDataComplete,
+    initialWorkers,
+    deferredLocationQuery,
+    deferredJobQuery,
+    isDefaultQuery,
+    immediate.workers,
+  ]);
 
   const serverWorkers =
     remoteResult?.key === queryKey ? remoteResult.workers : baseWorkers;
@@ -92,6 +103,63 @@ export function HomeClient({
 
     return [...visiblePending, ...serverWorkers];
   }, [serverWorkers, pendingWorkers, deferredLocationQuery, deferredJobQuery]);
+
+  const locationBadges = useMemo<LocationBadge[]>(() => {
+    const byId = new Map<string, Worker>();
+    for (const w of initialWorkers) {
+      byId.set(w.id, w);
+    }
+    for (const w of pendingWorkers) {
+      if (!byId.has(w.id)) byId.set(w.id, w);
+    }
+
+    const activePool = Array.from(byId.values()).filter((w) => {
+      const name = w.name?.toLowerCase().trim() || "";
+      return (
+        !name.includes("testuser") &&
+        !name.includes("test user") &&
+        name !== "test" &&
+        !name.startsWith("test")
+      );
+    });
+
+    const badges: LocationBadge[] = [];
+    for (const town of ACTIVE_TOWNS) {
+      const count = activePool.filter((w) =>
+        w.location.toLowerCase().includes(town.value.toLowerCase())
+      ).length;
+      if (count > 0) {
+        badges.push({ id: town.id, value: town.value, count });
+      }
+    }
+
+    const extraTowns = new Map<string, { value: string; count: number }>();
+    for (const w of activePool) {
+      const locLower = w.location.toLowerCase();
+      const matchesActiveTown = ACTIVE_TOWNS.some(
+        (town) =>
+          locLower.includes(town.value.toLowerCase()) ||
+          town.aliases.some((alias) => locLower.includes(alias))
+      );
+      if (matchesActiveTown) continue;
+
+      const trimmedLoc = w.location.trim();
+      if (!trimmedLoc) continue;
+      const key = trimmedLoc.toLowerCase();
+      const existing = extraTowns.get(key);
+      if (existing) {
+        existing.count += 1;
+      } else {
+        extraTowns.set(key, { value: trimmedLoc, count: 1 });
+      }
+    }
+
+    for (const extra of extraTowns.values()) {
+      badges.push({ value: extra.value, count: extra.count });
+    }
+
+    return badges;
+  }, [initialWorkers, pendingWorkers]);
 
   const isLoading = isSyncing && workers.length === 0;
 
@@ -154,7 +222,7 @@ export function HomeClient({
   );
 
   useEffect(() => {
-    if ((isDefaultQuery && initialDataComplete) || immediate.isFresh) {
+    if (initialDataComplete || immediate.isFresh) {
       return;
     }
 
@@ -244,7 +312,9 @@ export function HomeClient({
     const trimmed = city.trim();
     if (gpsStatusTimerRef.current) clearTimeout(gpsStatusTimerRef.current);
 
-    if (trimmed.toLowerCase().includes("koothattukulam")) {
+    const matchedTown = matchActiveTown(trimmed);
+    if (matchedTown) {
+      setLocationQuery(matchedTown);
       setDetectedRequestArea(null);
       setGpsLocationStatus("in-pilot");
       setShowLocationDropdown(false);
@@ -258,6 +328,14 @@ export function HomeClient({
       setShowLocationDropdown(true);
     }
   };
+
+  const handleLocationSelect = useCallback((townValue: string) => {
+    if (gpsStatusTimerRef.current) clearTimeout(gpsStatusTimerRef.current);
+    setLocationQuery(townValue);
+    setDetectedRequestArea(null);
+    setGpsLocationStatus(null);
+    setShowLocationDropdown(false);
+  }, []);
 
   const handleCategorySelect = (label: string) => {
     setJobQuery(label);
@@ -283,6 +361,7 @@ export function HomeClient({
     isLocating,
     detectedRequestArea,
     gpsLocationStatus,
+    onLocationSelect: handleLocationSelect,
     onGetCurrentLocation: handleGetCurrentLocation,
     onScrollToResults: scrollToResults,
   };
@@ -383,6 +462,8 @@ export function HomeClient({
           jobQuery={deferredJobQuery}
           onClearFilters={handleClearFilters}
           isLoading={isLoading}
+          locationBadges={locationBadges}
+          onLocationSelect={handleLocationSelect}
         />
         <HowToUseDesktop />
       </div>

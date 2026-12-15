@@ -170,4 +170,86 @@ describe("WorkerProfileClient Reviews", () => {
     });
     expect(document.getElementById("review-form")).not.toBeInTheDocument();
   });
+
+  it("opens Request removal modal and shows owner-only notice when user selects No", async () => {
+    const user = userEvent.setup();
+    render(<WorkerProfileClient initialWorker={sampleWorker} initialReviews={[]} />);
+
+    const mobileRemovalBtn = document.getElementById("mobile-request-removal-btn");
+    const desktopRemovalBtn = document.getElementById("desktop-request-removal-btn");
+    expect(mobileRemovalBtn).toBeInTheDocument();
+    expect(desktopRemovalBtn).toBeInTheDocument();
+
+    await user.click(desktopRemovalBtn!);
+    expect(screen.getByText("Is this your profile?")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "No" }));
+    expect(
+      screen.getByText("Only the profile owner can request removal.")
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/report wrong info/i)).not.toBeInTheDocument();
+
+    const footerCloseBtn = screen
+      .getAllByRole("button", { name: "Close" })
+      .find((el) => el.getAttribute("data-slot") === "button");
+    expect(footerCloseBtn).toBeDefined();
+    await user.click(footerCloseBtn!);
+    await waitFor(() => {
+      expect(
+        screen.queryByText("Only the profile owner can request removal.")
+      ).not.toBeInTheDocument();
+    });
+  });
+
+  it("validates phone number and submits removal request when user selects Yes", async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ success: true }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    try {
+      render(<WorkerProfileClient initialWorker={sampleWorker} initialReviews={[]} />);
+
+      await user.click(document.getElementById("mobile-request-removal-btn")!);
+      await user.click(screen.getByRole("button", { name: "Yes" }));
+
+      const phoneInput = screen.getByLabelText(/phone number/i);
+      await user.type(phoneInput, "12345");
+      await user.click(screen.getByRole("button", { name: "Submit request" }));
+
+      expect(
+        screen.getByText("Please enter a valid 10-digit Indian mobile number.")
+      ).toBeInTheDocument();
+      expect(fetchMock).not.toHaveBeenCalled();
+
+      await user.clear(phoneInput);
+      await user.type(phoneInput, "+91 98460 12345");
+      await user.type(
+        screen.getByLabelText(/details/i),
+        "No longer taking new work"
+      );
+      await user.click(screen.getByRole("button", { name: "Submit request" }));
+
+      await waitFor(() => {
+        expect(screen.getByText("Request received")).toBeInTheDocument();
+      });
+
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/api/removal-requests",
+        expect.objectContaining({
+          method: "POST",
+          body: JSON.stringify({
+            workerId: "w25",
+            phone: "+91 98460 12345",
+            details: "No longer taking new work",
+            hp_website: "",
+          }),
+        })
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });
