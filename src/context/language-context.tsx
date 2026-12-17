@@ -1,15 +1,44 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect } from "react";
+import React, { createContext, useContext, useSyncExternalStore } from "react";
 import { en } from "../locales/en";
 import { ml } from "../locales/ml";
 
 export type Language = "en" | "ml";
 
-const dictionaries = {
+type DictionaryNode = string | { [key: string]: DictionaryNode };
+
+const dictionaries: Record<Language, Record<string, DictionaryNode>> = {
   en,
   ml,
 };
+
+const LANG_STORAGE_KEY = "workerhub-lang";
+const LANG_CHANGE_EVENT = "workerhub-lang-change";
+
+function subscribeLanguage(onStoreChange: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  const handler = () => onStoreChange();
+  window.addEventListener("storage", handler);
+  window.addEventListener(LANG_CHANGE_EVENT, handler);
+  return () => {
+    window.removeEventListener("storage", handler);
+    window.removeEventListener(LANG_CHANGE_EVENT, handler);
+  };
+}
+
+function getLanguageSnapshot(): Language {
+  try {
+    const saved = localStorage.getItem(LANG_STORAGE_KEY);
+    return saved === "ml" ? "ml" : "en";
+  } catch {
+    return "en";
+  }
+}
+
+function getServerLanguageSnapshot(): Language {
+  return "en";
+}
 
 type DeepKey<T> = T extends object
   ? {
@@ -30,34 +59,34 @@ interface LanguageContextType {
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
-  const [language, setLanguageState] = useState<Language>("en");
-  const [mounted, setMounted] = useState(false);
-
-  // Load language from localStorage after mount
-  useEffect(() => {
-    const savedLang = localStorage.getItem("workerhub-lang") as Language;
-    if (savedLang === "en" || savedLang === "ml") {
-      setLanguageState(savedLang);
-    }
-    setMounted(true);
-  }, []);
+  const language = useSyncExternalStore(
+    subscribeLanguage,
+    getLanguageSnapshot,
+    getServerLanguageSnapshot
+  );
 
   const setLanguage = (lang: Language) => {
-    setLanguageState(lang);
-    localStorage.setItem("workerhub-lang", lang);
+    try {
+      localStorage.setItem(LANG_STORAGE_KEY, lang);
+    } catch {
+      // Ignore storage errors
+    }
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new Event(LANG_CHANGE_EVENT));
+    }
   };
 
   // Dot-notation translation helper with simple template variable replacement
   const t = (key: string, variables?: Record<string, string | number>): string => {
     const keys = key.split(".");
-    let current: any = dictionaries[language];
+    let current: DictionaryNode | undefined = dictionaries[language];
 
     for (const k of keys) {
       if (current && typeof current === "object" && k in current) {
         current = current[k];
       } else {
         // Fallback to English dictionary if key missing in Malayalam
-        let fallback: any = dictionaries["en"];
+        let fallback: DictionaryNode | undefined = dictionaries["en"];
         for (const fk of keys) {
           if (fallback && typeof fallback === "object" && fk in fallback) {
             fallback = fallback[fk];

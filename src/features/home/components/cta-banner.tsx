@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useSyncExternalStore } from "react";
 import {
   Plus,
   UserPlus,
@@ -19,19 +19,22 @@ import { DEFAULT_SHARE_URL, getWhatsAppShareUrl, shareWorkerHub } from "@/lib/sh
 import { PwaInstallPrompt } from "@/components/shared/pwa-install-prompt";
 import { AreaRequestForm } from "@/components/shared/area-request-form";
 
+const subscribeNoop = () => () => {};
+
 /**
  * Mobile Dual CTA Banner
  */
 export function MobileCtaBanner() {
   const { t, language } = useLanguage();
   const [copied, setCopied] = useState(false);
-  const [shareUrl, setShareUrl] = useState(DEFAULT_SHARE_URL);
+  const shareUrl = useSyncExternalStore(
+    subscribeNoop,
+    () => window.location?.origin || DEFAULT_SHARE_URL,
+    () => DEFAULT_SHARE_URL
+  );
   const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    if (window.location?.origin) {
-      setShareUrl(window.location.origin);
-    }
     return () => {
       if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
     };

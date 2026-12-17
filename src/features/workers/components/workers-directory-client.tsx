@@ -5,7 +5,7 @@ import { SearchBar } from "@/components/workers/search-bar";
 import { WorkerGrid } from "@/components/workers/worker-grid";
 import { getWorkers } from "@/services/workers";
 import { getPendingSubmissions } from "@/lib/pending-submissions";
-import { EVENTS } from "@/lib/constants";
+import { EVENTS, matchesLocationFilter } from "@/lib/constants";
 import type { Worker } from "@/lib/types";
 
 interface WorkersDirectoryClientProps {
@@ -26,7 +26,14 @@ export function WorkersDirectoryClient({
   const [pendingWorkers, setPendingWorkers] = useState<Worker[]>([]);
 
   useEffect(() => {
-    setPendingWorkers(getPendingSubmissions(new Set(allWorkers.map((w) => w.id))));
+    let active = true;
+    Promise.resolve().then(() => {
+      if (!active) return;
+      setPendingWorkers(getPendingSubmissions(new Set(allWorkers.map((w) => w.id))));
+    });
+    return () => {
+      active = false;
+    };
   }, [allWorkers]);
 
   // Listen for WORKER_ADDED to refresh locally
@@ -55,7 +62,7 @@ export function WorkersDirectoryClient({
         (w) =>
           w.name.toLowerCase().includes(query) ||
           w.profession.toLowerCase().includes(query) ||
-          w.location.toLowerCase().includes(query) ||
+          matchesLocationFilter(w.location, searchQuery) ||
           w.services.some((s) => s.toLowerCase().includes(query)) ||
           w.category.toLowerCase().includes(query)
       );

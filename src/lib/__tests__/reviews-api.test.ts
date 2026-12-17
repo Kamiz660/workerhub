@@ -74,7 +74,9 @@ describe("Reviews DAL (workers-api)", () => {
     });
     const eqMock = vi.fn(() => ({ order: orderMock }));
     const selectMock = vi.fn(() => ({ eq: eqMock }));
-    vi.mocked(supabase.from).mockReturnValue({ select: selectMock } as any);
+    vi.mocked(supabase.from).mockReturnValue({
+      select: selectMock,
+    } as unknown as ReturnType<typeof supabase.from>);
 
     const result = await getReviewsByWorkerId("w25");
 
@@ -99,7 +101,9 @@ describe("Reviews DAL (workers-api)", () => {
     });
     const eqMock = vi.fn(() => ({ order: orderMock }));
     const selectMock = vi.fn(() => ({ eq: eqMock }));
-    vi.mocked(supabase.from).mockReturnValue({ select: selectMock } as any);
+    vi.mocked(supabase.from).mockReturnValue({
+      select: selectMock,
+    } as unknown as ReturnType<typeof supabase.from>);
 
     await expect(getReviewsByWorkerId("w25")).rejects.toThrow(
       "Failed to fetch reviews: connection refused"
@@ -123,7 +127,7 @@ describe("Reviews DAL (workers-api)", () => {
     vi.mocked(supabase.auth.getUser).mockResolvedValue({
       data: { user: null },
       error: null,
-    } as any);
+    } as unknown as Awaited<ReturnType<typeof supabase.auth.getUser>>);
 
     await expect(
       addReview({
@@ -139,7 +143,7 @@ describe("Reviews DAL (workers-api)", () => {
     vi.mocked(supabase.auth.getUser).mockResolvedValue({
       data: { user: { id: "user-1" } },
       error: null,
-    } as any);
+    } as unknown as Awaited<ReturnType<typeof supabase.auth.getUser>>);
 
     const singleMock = vi.fn().mockResolvedValue({
       data: null,
@@ -147,7 +151,9 @@ describe("Reviews DAL (workers-api)", () => {
     });
     const selectMock = vi.fn(() => ({ single: singleMock }));
     const insertMock = vi.fn(() => ({ select: selectMock }));
-    vi.mocked(supabase.from).mockReturnValue({ insert: insertMock } as any);
+    vi.mocked(supabase.from).mockReturnValue({
+      insert: insertMock,
+    } as unknown as ReturnType<typeof supabase.from>);
 
     await expect(
       addReview({
@@ -172,7 +178,7 @@ describe("Reviews DAL (workers-api)", () => {
     vi.mocked(supabase.auth.getUser).mockResolvedValue({
       data: { user: { id: "user-1" } },
       error: null,
-    } as any);
+    } as unknown as Awaited<ReturnType<typeof supabase.auth.getUser>>);
 
     const singleMock = vi.fn().mockResolvedValue({
       data: null,
@@ -180,7 +186,9 @@ describe("Reviews DAL (workers-api)", () => {
     });
     const selectMock = vi.fn(() => ({ single: singleMock }));
     const insertMock = vi.fn(() => ({ select: selectMock }));
-    vi.mocked(supabase.from).mockReturnValue({ insert: insertMock } as any);
+    vi.mocked(supabase.from).mockReturnValue({
+      insert: insertMock,
+    } as unknown as ReturnType<typeof supabase.from>);
 
     await expect(
       addReview({
@@ -196,7 +204,7 @@ describe("Reviews DAL (workers-api)", () => {
     vi.mocked(supabase.rpc).mockResolvedValue({
       data: true,
       error: null,
-    } as any);
+    } as unknown as Awaited<ReturnType<typeof supabase.rpc>>);
 
     const reviewed = await hasUserReviewedWorker("w25");
 

@@ -65,12 +65,12 @@ describe("logIn", () => {
         session: {},
       },
       error: null,
-    } as any);
+    } as unknown as Awaited<ReturnType<typeof supabase.auth.signInWithPassword>>);
 
     vi.mocked(supabase.from).mockReturnValue({
       select: mockSelect,
       insert: mockInsert,
-    } as any);
+    } as unknown as ReturnType<typeof supabase.from>);
 
     const result = await logIn({
       email: "alice@example.com",
@@ -100,7 +100,7 @@ describe("logIn", () => {
     vi.mocked(supabase.auth.signInWithPassword).mockResolvedValue({
       data: { user: null, session: null },
       error: { message: "Invalid login credentials" },
-    } as any);
+    } as unknown as Awaited<ReturnType<typeof supabase.auth.signInWithPassword>>);
 
     const result = await logIn({
       email: "alice@example.com",
@@ -132,12 +132,12 @@ describe("logIn", () => {
         session: {},
       },
       error: null,
-    } as any);
+    } as unknown as Awaited<ReturnType<typeof supabase.auth.signInWithPassword>>);
 
     vi.mocked(supabase.from).mockReturnValue({
       select: mockSelect,
       insert: mockInsert,
-    } as any);
+    } as unknown as ReturnType<typeof supabase.from>);
 
     const result = await logIn({
       email: "charlie@example.com",
@@ -178,12 +178,12 @@ describe("logIn", () => {
         session: {},
       },
       error: null,
-    } as any);
+    } as unknown as Awaited<ReturnType<typeof supabase.auth.signInWithPassword>>);
 
     vi.mocked(supabase.from).mockReturnValue({
       select: mockSelect,
       insert: mockInsert,
-    } as any);
+    } as unknown as ReturnType<typeof supabase.from>);
 
     const result = await logIn({
       email: "error@example.com",
@@ -218,14 +218,16 @@ describe("logIn", () => {
         session: {},
       },
       error: null,
-    } as any);
+    } as unknown as Awaited<ReturnType<typeof supabase.auth.signInWithPassword>>);
 
     vi.mocked(supabase.from).mockReturnValue({
       select: mockSelect,
       insert: mockInsert,
-    } as any);
+    } as unknown as ReturnType<typeof supabase.from>);
 
-    vi.mocked(supabase.auth.signOut).mockResolvedValue({ error: null } as any);
+    vi.mocked(supabase.auth.signOut).mockResolvedValue({
+      error: null,
+    } as unknown as Awaited<ReturnType<typeof supabase.auth.signOut>>);
 
     const result = await logIn({
       email: "dana@example.com",

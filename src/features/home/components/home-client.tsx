@@ -79,8 +79,15 @@ export function HomeClient({
   const [pendingWorkers, setPendingWorkers] = useState<Worker[]>([]);
 
   useEffect(() => {
-    const approvedIds = new Set(serverWorkers.map((w) => w.id));
-    setPendingWorkers(getPendingSubmissions(approvedIds));
+    let active = true;
+    Promise.resolve().then(() => {
+      if (!active) return;
+      const approvedIds = new Set(serverWorkers.map((w) => w.id));
+      setPendingWorkers(getPendingSubmissions(approvedIds));
+    });
+    return () => {
+      active = false;
+    };
   }, [serverWorkers]);
 
   const workers = useMemo(() => {

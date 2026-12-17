@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 
 const mockLogout = vi.fn();
 let mockAuthValue = {
-  user: null as any,
+  user: null as { id: string; email: string; name: string; role: string } | null,
   loading: false,
   login: vi.fn(),
   signup: vi.fn(),

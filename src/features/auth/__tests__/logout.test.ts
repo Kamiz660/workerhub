@@ -24,7 +24,9 @@ describe("logOut", () => {
   });
 
   it("clears session on successful logout", async () => {
-    vi.mocked(supabase.auth.signOut).mockResolvedValue({ error: null } as any);
+    vi.mocked(supabase.auth.signOut).mockResolvedValue({
+      error: null,
+    } as unknown as Awaited<ReturnType<typeof supabase.auth.signOut>>);
 
     const result = await logOut();
 
@@ -35,7 +37,7 @@ describe("logOut", () => {
   it("returns error message when logout fails", async () => {
     vi.mocked(supabase.auth.signOut).mockResolvedValue({
       error: { message: "Signout failed" },
-    } as any);
+    } as unknown as Awaited<ReturnType<typeof supabase.auth.signOut>>);
 
     const result = await logOut();
 

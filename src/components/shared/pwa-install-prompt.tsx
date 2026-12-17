@@ -62,66 +62,8 @@ export function PwaInstallPrompt() {
   useEffect(() => {
     if (typeof window === "undefined") return;
 
-    const ua = window.navigator.userAgent || "";
-    if (isInAppBrowser(ua) || isAlreadyInstalled()) {
-      return;
-    }
-
-    try {
-      if (localStorage.getItem(STORAGE_INSTALLED_KEY) === "1") {
-        return;
-      }
-
-      const dismissedRaw = localStorage.getItem(STORAGE_DISMISSED_AT_KEY);
-      if (dismissedRaw) {
-        const dismissedAt = Number(dismissedRaw);
-        if (Number.isFinite(dismissedAt) && Date.now() - dismissedAt < DISMISS_COOLDOWN_MS) {
-          return;
-        }
-      }
-    } catch {
-      // Ignore storage errors in restricted privacy modes
-    }
-
-    setIsDismissed(false);
-
-    if (isIosSafariBrowser(ua)) {
-      setSupport("ios-safari");
-    }
-
-    // Track visit count once per browser session
-    let visitCount = 1;
-    try {
-      const currentCount = Number(localStorage.getItem(STORAGE_VISIT_COUNT_KEY) || "0");
-      if (!sessionStorage.getItem(SESSION_COUNTED_KEY)) {
-        visitCount = (Number.isFinite(currentCount) ? currentCount : 0) + 1;
-        localStorage.setItem(STORAGE_VISIT_COUNT_KEY, String(visitCount));
-        sessionStorage.setItem(SESSION_COUNTED_KEY, "1");
-      } else {
-        visitCount = Number.isFinite(currentCount) && currentCount > 0 ? currentCount : 1;
-      }
-    } catch {
-      visitCount = 1;
-    }
-
+    let active = true;
     let browseTimer: ReturnType<typeof setInterval> | null = null;
-    if (visitCount >= 2) {
-      setIsEligible(true);
-    } else {
-      let activeSeconds = 0;
-      browseTimer = setInterval(() => {
-        if (document.visibilityState === "visible") {
-          activeSeconds += 1;
-          if (activeSeconds >= ACTIVE_BROWSE_THRESHOLD_SEC) {
-            setIsEligible(true);
-            if (browseTimer) {
-              clearInterval(browseTimer);
-              browseTimer = null;
-            }
-          }
-        }
-      }, 1000);
-    }
 
     const handleBeforeInstallPrompt = (e: Event) => {
       e.preventDefault();
@@ -142,7 +84,72 @@ export function PwaInstallPrompt() {
     window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
     window.addEventListener("appinstalled", handleAppInstalled);
 
+    Promise.resolve().then(() => {
+      if (!active) return;
+
+      const ua = window.navigator.userAgent || "";
+      if (isInAppBrowser(ua) || isAlreadyInstalled()) {
+        return;
+      }
+
+      try {
+        if (localStorage.getItem(STORAGE_INSTALLED_KEY) === "1") {
+          return;
+        }
+
+        const dismissedRaw = localStorage.getItem(STORAGE_DISMISSED_AT_KEY);
+        if (dismissedRaw) {
+          const dismissedAt = Number(dismissedRaw);
+          if (Number.isFinite(dismissedAt) && Date.now() - dismissedAt < DISMISS_COOLDOWN_MS) {
+            return;
+          }
+        }
+      } catch {
+        // Ignore storage errors in restricted privacy modes
+      }
+
+      setIsDismissed(false);
+
+      if (isIosSafariBrowser(ua)) {
+        setSupport("ios-safari");
+      }
+
+      // Track visit count once per browser session
+      let visitCount = 1;
+      try {
+        const currentCount = Number(localStorage.getItem(STORAGE_VISIT_COUNT_KEY) || "0");
+        if (!sessionStorage.getItem(SESSION_COUNTED_KEY)) {
+          visitCount = (Number.isFinite(currentCount) ? currentCount : 0) + 1;
+          localStorage.setItem(STORAGE_VISIT_COUNT_KEY, String(visitCount));
+          sessionStorage.setItem(SESSION_COUNTED_KEY, "1");
+        } else {
+          visitCount = Number.isFinite(currentCount) && currentCount > 0 ? currentCount : 1;
+        }
+      } catch {
+        visitCount = 1;
+      }
+
+      if (visitCount >= 2) {
+        setIsEligible(true);
+      } else {
+        let activeSeconds = 0;
+        browseTimer = setInterval(() => {
+          if (document.visibilityState === "visible") {
+            activeSeconds += 1;
+            if (activeSeconds >= ACTIVE_BROWSE_THRESHOLD_SEC) {
+              setIsEligible(true);
+              if (browseTimer) {
+                clearInterval(browseTimer);
+                browseTimer = null;
+              }
+            }
+          }
+        }, 1000);
+      }
+    });
+
     return () => {
+      active = false;
       if (browseTimer) clearInterval(browseTimer);
       window.removeEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
       window.removeEventListener("appinstalled", handleAppInstalled);

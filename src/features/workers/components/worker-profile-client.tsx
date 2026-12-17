@@ -65,7 +65,16 @@ export function WorkerProfileClient({
   const [reviews, setReviews] = useState<Review[]>(initialReviews);
   const [reviewsError, setReviewsError] = useState<boolean>(initialReviewsError);
   const [retryingReviews, setRetryingReviews] = useState<boolean>(false);
-  const [hasReviewed, setHasReviewed] = useState<boolean>(false);
+  const [reviewedState, setReviewedState] = useState<{ key: string; value: boolean }>({
+    key: "",
+    value: false,
+  });
+  const currentReviewKey = user ? `${worker.id}:${user.id}` : null;
+  const hasReviewed = Boolean(
+    currentReviewKey &&
+      reviewedState.key === currentReviewKey &&
+      reviewedState.value
+  );
   const [reviewRating, setReviewRating] = useState<number>(0);
   const [reviewComment, setReviewComment] = useState<string>("");
   const [reviewHp, setReviewHp] = useState<string>("");
@@ -130,18 +139,18 @@ export function WorkerProfileClient({
   }, [worker.id]);
 
   useEffect(() => {
-    let active = true;
-
-    if (!user) {
-      setHasReviewed(false);
+    if (!currentReviewKey) {
       return;
     }
+
+    let active = true;
+    const reviewKey = currentReviewKey;
 
     async function checkReviewed() {
       try {
         const reviewed = await hasUserReviewedWorker(worker.id);
         if (active) {
-          setHasReviewed(reviewed);
+          setReviewedState({ key: reviewKey, value: reviewed });
         }
       } catch {
         // Non-blocking: DB unique constraint still protects duplicate submits
@@ -153,7 +162,7 @@ export function WorkerProfileClient({
     return () => {
       active = false;
     };
-  }, [worker.id, user]);
+  }, [worker.id, currentReviewKey]);
 
   const handleRetryLoadReviews = async () => {
     setRetryingReviews(true);
@@ -204,7 +213,9 @@ export function WorkerProfileClient({
       });
       setReviews((prev) => [created, ...prev]);
       setReviewsError(false);
-      setHasReviewed(true);
+      if (currentReviewKey) {
+        setReviewedState({ key: currentReviewKey, value: true });
+      }
       setReviewSubmitSuccess(true);
       setReviewRating(0);
       setReviewComment("");
@@ -216,8 +227,8 @@ export function WorkerProfileClient({
           : language === "en"
           ? "Could not submit review. Please try again."
           : "റിവ്യൂ സമർപ്പിക്കാനായില്ല. വീണ്ടും ശ്രമിക്കുക.";
-      if (msg.toLowerCase().includes("already reviewed")) {
-        setHasReviewed(true);
+      if (msg.toLowerCase().includes("already reviewed") && currentReviewKey) {
+        setReviewedState({ key: currentReviewKey, value: true });
       }
       setReviewSubmitError(msg);
     } finally {

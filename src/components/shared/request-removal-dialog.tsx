@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { AlertCircle, CheckCircle2, Loader2, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -41,6 +41,7 @@ export function RequestRemovalDialog({
   const [hpWebsite, setHpWebsite] = useState("");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [prevOpen, setPrevOpen] = useState(open);
 
   function resetState() {
     setStep("confirm_owner");
@@ -51,11 +52,12 @@ export function RequestRemovalDialog({
     setIsSubmitting(false);
   }
 
-  useEffect(() => {
+  if (open !== prevOpen) {
+    setPrevOpen(open);
     if (!open) {
       resetState();
     }
-  }, [open]);
+  }
 
   function handleOpenChange(nextOpen: boolean) {
     if (!nextOpen) {

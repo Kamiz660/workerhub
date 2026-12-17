@@ -38,11 +38,11 @@ describe("getCurrentUser", () => {
     vi.mocked(supabase.auth.getUser).mockResolvedValue({
       data: { user: { id: "uuid-1", email: "alice@example.com" } },
       error: null,
-    } as any);
+    } as unknown as Awaited<ReturnType<typeof supabase.auth.getUser>>);
 
     vi.mocked(supabase.from).mockReturnValue({
       select: mockSelect,
-    } as any);
+    } as unknown as ReturnType<typeof supabase.from>);
 
     const result = await getCurrentUser();
 
@@ -63,7 +63,7 @@ describe("getCurrentUser", () => {
     vi.mocked(supabase.auth.getUser).mockResolvedValue({
       data: { user: null },
       error: null,
-    } as any);
+    } as unknown as Awaited<ReturnType<typeof supabase.auth.getUser>>);
 
     const result = await getCurrentUser();
 

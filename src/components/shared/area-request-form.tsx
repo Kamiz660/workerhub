@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { ArrowRight, CheckCircle2, Loader2, MapPin, X } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
 import { EVENTS } from "@/lib/constants";
@@ -30,6 +30,12 @@ function getStoredAreaSubmission(): string | null {
   }
 }
 
+function subscribeAreaStorage(onStoreChange: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  window.addEventListener("storage", onStoreChange);
+  return () => window.removeEventListener("storage", onStoreChange);
+}
+
 export function AreaRequestForm({
   variant = "card",
   onClose,
@@ -38,27 +44,33 @@ export function AreaRequestForm({
 }: AreaRequestFormProps) {
   const { t, language } = useLanguage();
   const [locationInput, setLocationInput] = useState(initialLocation || "");
+  const [prevInitialLocation, setPrevInitialLocation] = useState(initialLocation);
   const [hpWebsite, setHpWebsite] = useState("");
   const [isFocused, setIsFocused] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [submittedArea, setSubmittedArea] = useState<string | null>(null);
+  const storedSubmittedArea = useSyncExternalStore(
+    subscribeAreaStorage,
+    getStoredAreaSubmission,
+    () => null
+  );
+  const [localSubmittedArea, setLocalSubmittedArea] = useState<string | null>(null);
+  const submittedArea = localSubmittedArea ?? storedSubmittedArea;
   const blurTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(() => {
+  if (initialLocation !== prevInitialLocation) {
+    setPrevInitialLocation(initialLocation);
     if (initialLocation?.trim()) {
       setLocationInput(initialLocation.trim());
       setErrorMsg(null);
     }
-  }, [initialLocation]);
+  }
 
   useEffect(() => {
-    setSubmittedArea(getStoredAreaSubmission());
-
     const handleSyncedSubmit = (event: Event) => {
       const detail = (event as CustomEvent<{ location?: string }>).detail;
       const nextLoc = detail?.location || getStoredAreaSubmission() || "requested";
-      setSubmittedArea(nextLoc);
+      setLocalSubmittedArea(nextLoc);
       setErrorMsg(null);
     };
 
@@ -134,7 +146,7 @@ export function AreaRequestForm({
         // Ignore storage errors
       }
 
-      setSubmittedArea(savedLocation);
+      setLocalSubmittedArea(savedLocation);
       window.dispatchEvent(
         new CustomEvent(EVENTS.AREA_REQUEST_SUBMITTED, {
           detail: { location: savedLocation },

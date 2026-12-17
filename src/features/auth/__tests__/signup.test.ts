@@ -55,8 +55,10 @@ describe("signUp", () => {
         session: {},
       },
       error: null,
-    } as any);
-    vi.mocked(supabase.from).mockReturnValue({ insert: mockInsert } as any);
+    } as unknown as Awaited<ReturnType<typeof supabase.auth.signUp>>);
+    vi.mocked(supabase.from).mockReturnValue({
+      insert: mockInsert,
+    } as unknown as ReturnType<typeof supabase.from>);
 
     const result = await signUp({
       name: "Alice",
@@ -99,7 +101,7 @@ describe("signUp", () => {
     vi.mocked(supabase.auth.signUp).mockResolvedValue({
       data: { user: null, session: null },
       error: { message: "User already registered" },
-    } as any);
+    } as unknown as Awaited<ReturnType<typeof supabase.auth.signUp>>);
 
     const result = await signUp({
       name: "Bob",
@@ -121,9 +123,13 @@ describe("signUp", () => {
         session: {},
       },
       error: null,
-    } as any);
-    vi.mocked(supabase.from).mockReturnValue({ insert: mockInsert } as any);
-    vi.mocked(supabase.auth.signOut).mockResolvedValue({ error: null } as any);
+    } as unknown as Awaited<ReturnType<typeof supabase.auth.signUp>>);
+    vi.mocked(supabase.from).mockReturnValue({
+      insert: mockInsert,
+    } as unknown as ReturnType<typeof supabase.from>);
+    vi.mocked(supabase.auth.signOut).mockResolvedValue({
+      error: null,
+    } as unknown as Awaited<ReturnType<typeof supabase.auth.signOut>>);
 
     const result = await signUp({
       name: "Charlie",
@@ -145,7 +151,7 @@ describe("signUp", () => {
     vi.mocked(supabase.auth.signUp).mockResolvedValue({
       data: { user: null, session: null },
       error: { message: "internal server error" },
-    } as any);
+    } as unknown as Awaited<ReturnType<typeof supabase.auth.signUp>>);
 
     const result = await signUp({
       name: "Dana",
@@ -169,7 +175,7 @@ describe("signUp", () => {
         session: null,
       },
       error: null,
-    } as any);
+    } as unknown as Awaited<ReturnType<typeof supabase.auth.signUp>>);
 
     const result = await signUp({
       name: "Pending User",
@@ -197,8 +203,10 @@ describe("signUp", () => {
         session: {},
       },
       error: null,
-    } as any);
-    vi.mocked(supabase.from).mockReturnValue({ insert: mockInsert } as any);
+    } as unknown as Awaited<ReturnType<typeof supabase.auth.signUp>>);
+    vi.mocked(supabase.from).mockReturnValue({
+      insert: mockInsert,
+    } as unknown as ReturnType<typeof supabase.from>);
 
     const result = await signUp({
       name: "Trigger User",

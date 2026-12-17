@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { Eye, EyeOff, Loader2, CheckCircle2, ShieldCheck } from "lucide-react";
 import {
   Dialog,
@@ -49,13 +49,24 @@ export function AuthDialog({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmationMessage, setConfirmationMessage] = useState<string | null>(null);
+  const [prevSyncProps, setPrevSyncProps] = useState({
+    open,
+    initialMode,
+    initialIntent,
+  });
 
-  useEffect(() => {
-    if (open) {
-      setMode(initialMode);
-      setIntent(initialIntent);
-    }
-  }, [open, initialMode, initialIntent]);
+  if (
+    open &&
+    (!prevSyncProps.open ||
+      prevSyncProps.initialMode !== initialMode ||
+      prevSyncProps.initialIntent !== initialIntent)
+  ) {
+    setPrevSyncProps({ open, initialMode, initialIntent });
+    setMode(initialMode);
+    setIntent(initialIntent);
+  } else if (!open && prevSyncProps.open) {
+    setPrevSyncProps({ open, initialMode, initialIntent });
+  }
 
   const resetForm = () => {
     setMode(initialMode);

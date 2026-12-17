@@ -20,6 +20,7 @@ import {
   MapPin,
   Phone,
   AlertTriangle,
+  type LucideIcon,
 } from "lucide-react";
 import {
   Dialog,
@@ -42,7 +43,7 @@ import type { WorkerCategory, Worker } from "@/lib/types";
 import { useLanguage } from "@/context/language-context";
 import { AuthDialog } from "@/components/shared/auth-dialog";
 
-const CATEGORIES: { value: WorkerCategory; icon: any }[] = [
+const CATEGORIES: { value: WorkerCategory; icon: LucideIcon }[] = [
   { value: "electrician", icon: Zap },
   { value: "plumber", icon: Droplet },
   { value: "carpenter", icon: Hammer },
@@ -60,7 +61,7 @@ interface FormErrors {
   [key: string]: string;
 }
 
-function trackFunnelEvent(event: string, meta?: Record<string, any>) {
+function trackFunnelEvent(event: string, meta?: Record<string, unknown>) {
   try {
     const payload = { event, timestamp: Date.now(), ...meta };
     const history = JSON.parse(localStorage.getItem(ANALYTICS_KEY) || "[]");
@@ -110,7 +111,7 @@ export function AddWorkerModal({ initialOpen = false }: { initialOpen?: boolean 
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const didInitialOpenRef = useRef(false);
-  const openedAtRef = useRef<number>(Date.now());
+  const openedAtRef = useRef<number>(0);
 
   const openModalWithDraftCheck = useCallback(() => {
     openedAtRef.current = Date.now();
