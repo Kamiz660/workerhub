@@ -68,6 +68,7 @@ export const en = {
       pala: "Pala",
       kakkanad: "Kakkanad",
       kochi: "Kochi",
+      thiruvananthapuram: "Thiruvananthapuram",
     },
     trustChips: {
       verified: "Verified Professionals",

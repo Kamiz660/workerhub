@@ -68,6 +68,7 @@ export const ml = {
       pala: "പാലാ",
       kakkanad: "കാക്കനാട്",
       kochi: "കൊച്ചി",
+      thiruvananthapuram: "തിരുവനന്തപുരം",
     },
     trustChips: {
       verified: "വെരിഫൈഡ് തൊഴിലാളികൾ",

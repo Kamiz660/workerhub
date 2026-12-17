@@ -139,7 +139,11 @@ function LocationPilotDropdown({
             <X className="h-3.5 w-3.5" />
           </button>
         </div>
-        <div className="flex flex-col gap-1" role="listbox" aria-label={t("hero.locationLabel")}>
+        <div
+          className="flex flex-col gap-1 max-h-44 overflow-y-auto overscroll-contain pr-1"
+          role="listbox"
+          aria-label={t("hero.locationLabel")}
+        >
           {ACTIVE_TOWNS.map((town) => {
             const isSelected =
               selectedLocation.trim().toLowerCase() === town.value.toLowerCase();
@@ -166,12 +170,13 @@ function LocationPilotDropdown({
                     : label
                 }
                 onPointerDown={(e) => {
+                  if (e.pointerType === "touch") return;
                   e.preventDefault();
                   e.stopPropagation();
                   onSelectLocation(town.value);
                 }}
                 onClick={(e) => {
-                  if (e.detail === 0) {
+                  if (e.detail === 0 || (e.nativeEvent as PointerEvent).pointerType === "touch") {
                     onSelectLocation(town.value);
                   }
                 }}
@@ -397,6 +402,7 @@ export function MobileHeroSearch({
                 role="region"
                 aria-label={t("areaRequest.heading")}
                 onPointerDown={(e) => e.stopPropagation()}
+                onMouseDown={(e) => e.stopPropagation()}
                 className="absolute top-[105%] left-0 right-0 w-full bg-white border border-slate-200 rounded-xl shadow-lg z-50 max-h-96 overflow-y-auto mt-1 transition-opacity duration-150 ease-out motion-reduce:transition-none"
               >
                 <LocationPilotDropdown
@@ -757,6 +763,7 @@ export function DesktopHeroSearch({
                   role="region"
                   aria-label={t("areaRequest.heading")}
                   onPointerDown={(e) => e.stopPropagation()}
+                  onMouseDown={(e) => e.stopPropagation()}
                   className="absolute top-[105%] left-0 right-0 bg-white border border-slate-200 rounded-xl shadow-lg max-h-96 overflow-y-auto z-50 mt-1 transition-opacity duration-150 ease-out motion-reduce:transition-none"
                 >
                   <LocationPilotDropdown
