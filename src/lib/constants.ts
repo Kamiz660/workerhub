@@ -29,7 +29,37 @@ export const ACTIVE_TOWNS = [
   { id: "pala", value: "Pala", aliases: ["pala", "paala"] },
   { id: "kakkanad", value: "Kakkanad", aliases: ["kakkanad"] },
   { id: "kochi", value: "Kochi", aliases: ["kochi", "ernakulam", "cochin"] },
+  {
+    id: "thiruvananthapuram",
+    value: "Thiruvananthapuram",
+    aliases: ["thiruvananthapuram", "trivandrum", "thiruvathapuram", "peyad"],
+  },
 ] as const;
+
+export function normalizeLocationQuery(rawLocation: string): string {
+  const trimmed = rawLocation.trim();
+  const lower = trimmed.toLowerCase();
+  if (lower === "thiruvathapuram" || lower === "trivandrum") {
+    return "Thiruvananthapuram";
+  }
+  return trimmed;
+}
+
+export function normalizeLocationText(location: string): string {
+  return location
+    .trim()
+    .toLowerCase()
+    .replace(/\b(thiruvathapuram|trivandrum)\b/g, "thiruvananthapuram");
+}
+
+export function matchesLocationFilter(
+  workerLocation: string,
+  locationQuery: string
+): boolean {
+  const normalizedQuery = normalizeLocationText(locationQuery);
+  if (!normalizedQuery) return true;
+  return normalizeLocationText(workerLocation).includes(normalizedQuery);
+}
 
 export function matchActiveTown(detectedCity: string): string | null {
   const normalized = detectedCity.trim().toLowerCase();

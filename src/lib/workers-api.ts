@@ -7,6 +7,7 @@
 
 import { z } from "zod";
 import { supabase } from "@/lib/supabase";
+import { normalizeLocationQuery } from "@/lib/constants";
 import type { Worker, Review } from "@/lib/types";
 
 export const PUBLIC_WORKER_COLUMNS =
@@ -318,7 +319,7 @@ export async function searchWorkers(
   let query = supabase.from("workers").select(PUBLIC_WORKER_COLUMNS);
 
   if (locationQuery.trim()) {
-    query = query.ilike("location", `%${locationQuery.trim()}%`);
+    query = query.ilike("location", `%${normalizeLocationQuery(locationQuery)}%`);
   }
 
   if (jobQuery.trim()) {

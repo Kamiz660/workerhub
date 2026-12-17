@@ -43,6 +43,9 @@ export default async function HomePage() {
                 <p className="text-xs text-slate-600 mt-1">
                   കൂത്താട്ടുകുളത്തും സമീപ പ്രദേശങ്ങളിലുമുള്ള ഇലക്ട്രീഷ്യൻ, പ്ലംബർ, പ്രാദേശിക തൊഴിലാളികൾ — ഇടനിലക്കാരില്ലാതെ നേരിട്ട് വിളിക്കാം.
                 </p>
+                <p className="sr-only">
+                  Find direct phone and WhatsApp contact numbers for local electricians and plumbers in and near Koothattukulam, including Palakuzha, Elanji, and Thirumarady, with zero commission.
+                </p>
               </div>
               <Link
                 href="/workers"

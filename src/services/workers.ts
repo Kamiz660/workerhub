@@ -18,6 +18,7 @@ import {
   type InsertReviewInput,
 } from "@/lib/workers-api";
 import { workers as localSeedWorkers, categories, reviews } from "@/data/workers";
+import { matchesLocationFilter, normalizeLocationQuery } from "@/lib/constants";
 import type { Worker, CategoryInfo, Review } from "@/lib/types";
 
 /**
@@ -121,7 +122,9 @@ export function invalidateWorkerCache(): void {
 function normalizeSearchParams(locationQuery: string, jobQuery: string) {
   const normalizedLocation = locationQuery.trim();
   const normalizedJob = jobQuery.trim();
-  const mappedLocation = malayalamToEnglishMap[normalizedLocation] || normalizedLocation;
+  const mappedLocation = normalizeLocationQuery(
+    malayalamToEnglishMap[normalizedLocation] || normalizedLocation
+  );
   const mappedJob = malayalamToEnglishMap[normalizedJob] || normalizedJob;
   const cacheKey = `${mappedLocation.toLowerCase()}::${mappedJob.toLowerCase()}`;
   return { mappedLocation, mappedJob, cacheKey };
@@ -133,13 +136,12 @@ function filterWorkersList(
   locationQuery: string,
   jobQuery: string
 ): Worker[] {
-  const loc = locationQuery.toLowerCase().trim();
   const job = jobQuery.toLowerCase().trim();
 
   return list
     .filter((w) => !isTestWorker(w))
     .filter((w) => {
-      const matchLoc = !loc || w.location.toLowerCase().includes(loc);
+      const matchLoc = matchesLocationFilter(w.location, locationQuery);
       const matchJob =
         !job ||
         w.name.toLowerCase().includes(job) ||

@@ -27,6 +27,7 @@ vi.mock("@/services/workers", () => ({
     })
   ),
   getReviewsByWorkerId: vi.fn(() => Promise.resolve([])),
+  getCategories: vi.fn(() => []),
 }));
 
 // Mock LanguageContext
@@ -76,6 +77,8 @@ vi.mock("@/context/auth-context", () => ({
 import { WorkerResults } from "@/features/home/components/worker-results";
 import { WorkerCard } from "@/components/workers/worker-card";
 import { WorkerProfileClient } from "@/features/workers/components/worker-profile-client";
+import { WorkersDirectoryClient } from "@/features/workers/components/workers-directory-client";
+import { ACTIVE_TOWNS, matchesLocationFilter } from "@/lib/constants";
 import { workers as mockWorkersData } from "@/data/mock-workers";
 
 describe("Feature 004: Browse Workers", () => {
@@ -196,5 +199,85 @@ describe("Feature 004: Browse Workers", () => {
 
     expect(screen.getByText("Under Review · Visible only to you")).toBeInTheDocument();
     expect(screen.queryByText("Phone & Identity Verified")).not.toBeInTheDocument();
+  });
+
+  it("7. Normalizes Thiruvananthapuram variants and district locations without separate filters", () => {
+    const activeTownValues: string[] = ACTIVE_TOWNS.map((t) => t.value);
+    expect(activeTownValues).toContain("Thiruvananthapuram");
+    expect(activeTownValues).not.toContain("Peyad");
+    expect(activeTownValues).not.toContain("Thiruvathapuram");
+
+    expect(matchesLocationFilter("Thiruvananthapuram", "Thiruvananthapuram")).toBe(true);
+    expect(matchesLocationFilter("Thiruvathapuram", "Thiruvananthapuram")).toBe(true);
+    expect(matchesLocationFilter("PEYAD (Thiruvananthapuram)", "Thiruvananthapuram")).toBe(true);
+    expect(matchesLocationFilter("Peyad, Thiruvananthapuram", "Trivandrum")).toBe(true);
+    expect(matchesLocationFilter("Koothattukulam", "Koothattukulam")).toBe(true);
+    expect(matchesLocationFilter("Koothattukulam", "Thiruvananthapuram")).toBe(false);
+  });
+
+  it("8. Directory filters all four Thiruvananthapuram workers and preserves Peyad display", () => {
+    const tvmWorkers: Worker[] = [
+      {
+        ...mockWorkersData[0],
+        id: "ae4f0bd9-59a1-458e-baef-fd9374101186",
+        name: "Praveen Ashokan",
+        profession: "Master plumber",
+        category: "plumber",
+        location: "Thiruvananthapuram",
+        status: "approved",
+        verified: false,
+      },
+      {
+        ...mockWorkersData[0],
+        id: "ac47b7d7-317e-446e-bb6f-d9e3e409c7cd",
+        name: "Shalu",
+        profession: "Plumber",
+        category: "plumber",
+        location: "Thiruvananthapuram",
+        status: "approved",
+        verified: false,
+      },
+      {
+        ...mockWorkersData[0],
+        id: "dc756639-8f96-417d-959f-4882e876bdd6",
+        name: "HUSSAIN A M",
+        profession: "ELECTRICAL",
+        category: "electrician",
+        location: "Peyad, Thiruvananthapuram",
+        status: "approved",
+        verified: false,
+      },
+      {
+        ...mockWorkersData[0],
+        id: "550f5bef-fd6f-4101-8ca2-4f86cf967221",
+        name: "Ajith P",
+        profession: "PLUMBER",
+        category: "plumber",
+        location: "Thiruvananthapuram",
+        status: "approved",
+        verified: false,
+      },
+      {
+        ...mockWorkersData[0],
+        id: "w25",
+        name: "Vishnu Sajeevan",
+        location: "Koothattukulam",
+        status: "approved",
+      },
+    ];
+
+    render(
+      <WorkersDirectoryClient
+        initialWorkers={tvmWorkers}
+        initialSearch="Thiruvananthapuram"
+      />
+    );
+
+    expect(screen.getByText("Praveen Ashokan")).toBeInTheDocument();
+    expect(screen.getByText("Shalu")).toBeInTheDocument();
+    expect(screen.getByText("HUSSAIN A M")).toBeInTheDocument();
+    expect(screen.getByText("Ajith P")).toBeInTheDocument();
+    expect(screen.getByText("Peyad, Thiruvananthapuram · Nearby areas")).toBeInTheDocument();
+    expect(screen.queryByText("Vishnu Sajeevan")).not.toBeInTheDocument();
   });
 });
