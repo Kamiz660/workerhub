@@ -123,6 +123,19 @@ function LocationPilotDropdown({
 }) {
   const { t } = useLanguage();
 
+  const sortedTowns = ACTIVE_TOWNS.map((town, index) => {
+    const matchedBadge = locationBadges?.find(
+      (b) =>
+        b.value.toLowerCase() === town.value.toLowerCase() ||
+        b.id === town.id
+    );
+    const workerCount = locationBadges ? (matchedBadge?.count ?? 0) : undefined;
+    return { town, index, workerCount };
+  }).sort((a, b) => {
+    const countDiff = (b.workerCount ?? 0) - (a.workerCount ?? 0);
+    return countDiff !== 0 ? countDiff : a.index - b.index;
+  });
+
   return (
     <>
       <div className="px-3.5 pt-3 pb-2.5 border-b border-slate-100 bg-slate-50/60">
@@ -139,24 +152,19 @@ function LocationPilotDropdown({
             <X className="h-3.5 w-3.5" />
           </button>
         </div>
-        <div
-          className="flex flex-col gap-1 max-h-44 overflow-y-auto overscroll-contain pr-1"
-          role="listbox"
-          aria-label={t("hero.locationLabel")}
-        >
-          {ACTIVE_TOWNS.map((town) => {
-            const isSelected =
-              selectedLocation.trim().toLowerCase() === town.value.toLowerCase();
-            const label = getTownDisplayName(town.value, t);
-            const matchedBadge = locationBadges?.find(
-              (b) =>
-                b.value.toLowerCase() === town.value.toLowerCase() ||
-                b.id === town.id
-            );
-            const workerCount = locationBadges ? (matchedBadge?.count ?? 0) : undefined;
-            return (
-              <button
-                key={town.id}
+        <div className="relative">
+          <div
+            className="flex flex-col gap-1 max-h-32 overflow-y-auto overscroll-contain pr-1 pb-2"
+            role="listbox"
+            aria-label={t("hero.locationLabel")}
+          >
+            {sortedTowns.map(({ town, workerCount }) => {
+              const isSelected =
+                selectedLocation.trim().toLowerCase() === town.value.toLowerCase();
+              const label = getTownDisplayName(town.value, t);
+              return (
+                <button
+                  key={town.id}
                 type="button"
                 role="option"
                 aria-selected={isSelected}
@@ -214,8 +222,13 @@ function LocationPilotDropdown({
                   )}
                 </span>
               </button>
-            );
-          })}
+              );
+            })}
+          </div>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-5 bg-gradient-to-t from-slate-50/95 to-transparent"
+          />
         </div>
         <p className="text-[11px] text-slate-500 mt-2 leading-relaxed">
           {t("hero.moreTownsSoon")}
@@ -403,7 +416,7 @@ export function MobileHeroSearch({
                 aria-label={t("areaRequest.heading")}
                 onPointerDown={(e) => e.stopPropagation()}
                 onMouseDown={(e) => e.stopPropagation()}
-                className="absolute top-[105%] left-0 right-0 w-full bg-white border border-slate-200 rounded-xl shadow-lg z-50 max-h-96 overflow-y-auto mt-1 transition-opacity duration-150 ease-out motion-reduce:transition-none"
+                className="absolute top-[105%] left-0 right-0 w-full bg-white border border-slate-200 rounded-xl shadow-lg z-50 mt-1 transition-opacity duration-150 ease-out motion-reduce:transition-none"
               >
                 <LocationPilotDropdown
                   selectedLocation={locationQuery}
@@ -455,9 +468,16 @@ export function MobileHeroSearch({
               aria-haspopup="listbox"
               aria-controls="mobile-job-dropdown-list"
             >
-              <span className={jobQuery ? "font-semibold text-gray-900 truncate" : "font-medium text-gray-400 truncate"}>
-                {jobQuery || t("hero.selectService")}
-              </span>
+              {jobQuery ? (
+                <span className="font-semibold text-gray-900 truncate">
+                  {jobQuery}
+                </span>
+              ) : (
+                <RotatingPlaceholder
+                  examples={jobExamples}
+                  className="font-medium text-gray-400 truncate transition-[opacity,transform] duration-700 ease-in-out"
+                />
+              )}
             </button>
 
             {/* Clear Button if service is selected */}
@@ -764,7 +784,7 @@ export function DesktopHeroSearch({
                   aria-label={t("areaRequest.heading")}
                   onPointerDown={(e) => e.stopPropagation()}
                   onMouseDown={(e) => e.stopPropagation()}
-                  className="absolute top-[105%] left-0 right-0 bg-white border border-slate-200 rounded-xl shadow-lg max-h-96 overflow-y-auto z-50 mt-1 transition-opacity duration-150 ease-out motion-reduce:transition-none"
+                  className="absolute top-[105%] left-0 right-0 bg-white border border-slate-200 rounded-xl shadow-lg z-50 mt-1 transition-opacity duration-150 ease-out motion-reduce:transition-none"
                 >
                   <LocationPilotDropdown
                     selectedLocation={locationQuery}

@@ -48,7 +48,7 @@ export const en = {
     subtitle: "Quick. Reliable. Local.",
     subtitleDesktop: "Select your town, choose the work you need, and call them directly. Simple, fast & free.",
     locationLabel: "Location",
-    jobLabel: "Service",
+    jobLabel: "Work",
     currentLocation: "Current Location",
     locating: "Locating...",
     useCurrentLocation: "Use Current Location",
