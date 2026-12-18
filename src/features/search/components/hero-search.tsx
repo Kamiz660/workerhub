@@ -462,42 +462,22 @@ export function MobileHeroSearch({
                 setShowLocationDropdown(false);
                 setShowJobDropdown((prev) => !prev);
               }}
-              className="w-full bg-white border border-gray-200/90 focus:border-primary/50 focus:ring-2 focus:ring-primary/20 rounded-xl pl-11 pr-20 py-3.5 text-sm text-left transition-[border-color,box-shadow] shadow-sm flex items-center justify-between cursor-pointer"
+              className="w-full bg-slate-50/70 border border-gray-200/90 focus:border-primary/50 focus:ring-2 focus:ring-primary/20 rounded-xl pl-11 pr-28 py-3.5 text-sm text-left transition-[border-color,box-shadow] shadow-sm flex items-center justify-between cursor-pointer"
               aria-label="Select Service"
               aria-expanded={showJobDropdown}
               aria-haspopup="listbox"
               aria-controls="mobile-job-dropdown-list"
             >
-              {jobQuery ? (
-                <span className="font-semibold text-gray-900 truncate">
-                  {jobQuery}
-                </span>
-              ) : (
-                <RotatingPlaceholder
-                  examples={jobExamples}
-                  className="font-medium text-gray-400 truncate transition-[opacity,transform] duration-700 ease-in-out"
-                />
-              )}
+              <span className={jobQuery ? "font-semibold text-gray-900 truncate" : "font-semibold text-slate-700 truncate"}>
+                {jobQuery
+                  ? jobQuery
+                  : language === "en"
+                  ? "All Services (Tap to choose)"
+                  : "എല്ലാ സേവനങ്ങളും (തിരഞ്ഞെടുക്കുക)"}
+              </span>
             </button>
 
-            {/* Clear Button if service is selected */}
-            {jobQuery && (
-              <button
-                type="button"
-                onPointerDown={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  setJobQuery("");
-                }}
-                className="absolute right-10 top-0 bottom-0 px-2 text-gray-400 hover:text-gray-600 active:text-primary transition-colors cursor-pointer flex items-center justify-center z-30"
-                aria-label="Clear Service Selection"
-                title="Clear"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            )}
-
-            {/* Dropdown toggle chevron */}
+            {/* Dropdown toggle pill */}
             <button
               type="button"
               onPointerDown={(e) => {
@@ -509,13 +489,14 @@ export function MobileHeroSearch({
                 setShowLocationDropdown(false);
                 setShowJobDropdown((prev) => !prev);
               }}
-              className="absolute right-1 top-0 bottom-0 w-10 text-gray-400 hover:text-gray-600 active:text-primary transition-colors cursor-pointer flex items-center justify-center z-30"
+              className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-primary/10 text-primary text-[11px] font-bold hover:bg-primary/15 active:scale-95 transition-[background-color,transform] cursor-pointer z-30"
               aria-label="Toggle Service List"
             >
+              <span>{language === "en" ? "Choose" : "തിരഞ്ഞെടുക്കുക"}</span>
               {showJobDropdown ? (
-                <ChevronUp className="h-4.5 w-4.5 text-primary" />
+                <ChevronUp className="h-3.5 w-3.5 text-primary shrink-0" />
               ) : (
-                <ChevronDown className="h-4.5 w-4.5" />
+                <ChevronDown className="h-3.5 w-3.5 text-primary shrink-0" />
               )}
             </button>
 
@@ -528,6 +509,26 @@ export function MobileHeroSearch({
                 className="absolute top-[105%] left-0 right-0 bg-slate-50/98 border border-primary/20 rounded-xl shadow-xl overflow-hidden max-h-56 overflow-y-auto z-50 mt-1 transition-opacity duration-150 ease-out motion-reduce:transition-none
                 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-slate-200/80 [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-slate-300"
               >
+                <button
+                  role="option"
+                  aria-selected={!jobQuery.trim()}
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    lastDropdownClosedAt.current = Date.now();
+                    setJobQuery("");
+                    setShowJobDropdown(false);
+                  }}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  className={`w-full text-left px-4 py-2.5 hover:bg-primary/10 transition-colors flex items-center justify-between border-b border-gray-100 cursor-pointer ${
+                    !jobQuery.trim() ? "bg-primary/5" : ""
+                  }`}
+                >
+                  <span className={`text-sm ${!jobQuery.trim() ? "font-semibold text-primary" : "font-semibold text-gray-900"}`}>
+                    {t("hero.allServices")}
+                  </span>
+                </button>
                 {categoriesList.map((category) => {
                   const isAvailable = activeCategories.includes(category.id);
                   const categoryLabel = t(`categories.${category.id}`).split(" ")[0];
