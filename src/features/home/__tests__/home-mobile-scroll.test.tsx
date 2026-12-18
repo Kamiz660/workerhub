@@ -85,6 +85,7 @@ vi.mock("@/context/language-context", () => ({
 }));
 
 import { HomeClient } from "@/features/home/components/home-client";
+import { orderWorkersForDisplay } from "@/services/workers";
 
 describe("HomeClient mobile scroll behaviors", () => {
   let scrollToSpy: ReturnType<typeof vi.fn>;
@@ -134,10 +135,10 @@ describe("HomeClient mobile scroll behaviors", () => {
       });
 
       const plumberButtons = screen.getAllByRole("button", { name: "Plumber" });
-      expect(plumberButtons.length).toBeGreaterThanOrEqual(2);
+      expect(plumberButtons.length).toBeGreaterThanOrEqual(3);
 
-      // First button is MobileCategoryGrid; second is DesktopCategoryRow
-      await user.click(plumberButtons[0]);
+      // [0] is mobile quick trade chip; [1] is MobileCategoryGrid; [2] is DesktopCategoryRow
+      await user.click(plumberButtons[1]);
       expect(scrollToSpy).toHaveBeenCalledTimes(1);
       expect(scrollToSpy).toHaveBeenCalledWith({
         top: 640,
@@ -147,7 +148,7 @@ describe("HomeClient mobile scroll behaviors", () => {
       scrollToSpy.mockClear();
 
       const electricianButtons = screen.getAllByRole("button", { name: "Electrician" });
-      await user.click(electricianButtons[0]);
+      await user.click(electricianButtons[1]);
       expect(scrollToSpy).toHaveBeenCalledTimes(1);
       expect(scrollToSpy).toHaveBeenCalledWith({
         top: 640,
@@ -156,7 +157,7 @@ describe("HomeClient mobile scroll behaviors", () => {
 
       // Desktop row click should NOT call mobile scrollTo
       scrollToSpy.mockClear();
-      await user.click(plumberButtons[1]);
+      await user.click(plumberButtons[2]);
       expect(scrollToSpy).not.toHaveBeenCalled();
     },
     15000
@@ -390,5 +391,70 @@ describe("HomeClient mobile scroll behaviors", () => {
     expect(optionTexts[0]).toContain("Koothattukulam");
     expect(optionTexts[1]).toContain("Kochi");
     expect(optionTexts[2]).toContain("Erattupetta");
+  });
+
+  it("filters workers in 1 tap via mobile quick trade chips (All, Electrician, Plumber, More)", async () => {
+    const user = userEvent.setup();
+    const chipWorkers = [
+      {
+        ...seedWorkers[0],
+        id: "chip-p",
+        name: "Plumber Only",
+        profession: "Plumber",
+        category: "plumber" as const,
+        services: ["Pipe Repair"],
+        bio: "Plumbing specialist.",
+      },
+      {
+        ...seedWorkers[0],
+        id: "chip-e",
+        name: "Electrician Only",
+        profession: "Electrician",
+        category: "electrician" as const,
+        services: ["House Wiring"],
+        bio: "Electrical specialist.",
+      },
+    ];
+    render(<HomeClient initialWorkers={chipWorkers} initialDataComplete />);
+
+    const chipsBar = document.getElementById("mobile-quick-trade-chips")!;
+    expect(chipsBar).toBeInTheDocument();
+
+    await user.click(within(chipsBar).getByRole("button", { name: "Plumber" }));
+    await waitFor(() => {
+      expect(screen.getByText("Plumber Only")).toBeInTheDocument();
+      expect(screen.queryByText("Electrician Only")).not.toBeInTheDocument();
+    });
+
+    await user.click(within(chipsBar).getByRole("button", { name: "All" }));
+    await waitFor(() => {
+      expect(screen.getByText("Electrician Only")).toBeInTheDocument();
+    });
+
+    await user.click(within(chipsBar).getByRole("button", { name: "More" }));
+    expect(document.getElementById("mobile-job-dropdown-list")).toBeInTheDocument();
+  });
+
+  it("keeps rated workers (rating > 0) at top without sorting by rating and shuffles rating === 0 deterministically by seed", () => {
+    const sample = [
+      { ...seedWorkers[0], id: "u1", rating: 0 },
+      { ...seedWorkers[0], id: "r-low", rating: 3.5 },
+      { ...seedWorkers[0], id: "u2", rating: 0 },
+      { ...seedWorkers[0], id: "r-high", rating: 5.0 },
+      { ...seedWorkers[0], id: "u3", rating: 0 },
+      { ...seedWorkers[0], id: "u4", rating: 0 },
+    ];
+
+    const runA = orderWorkersForDisplay(sample, "2026-12-18-seedA");
+    const runASame = orderWorkersForDisplay(sample, "2026-12-18-seedA");
+
+    // Rated workers stay at top in original relative order (not sorted by rating value)
+    expect(runA.slice(0, 2).map((w) => w.id)).toEqual(["r-low", "r-high"]);
+    // Deterministic for the same session seed
+    expect(runA.map((w) => w.id)).toEqual(runASame.map((w) => w.id));
+    // All unrated workers remain present
+    expect(new Set(runA.slice(2).map((w) => w.id))).toEqual(
+      new Set(["u1", "u2", "u3", "u4"])
+    );
   });
 });

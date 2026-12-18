@@ -175,9 +175,56 @@ function mergeWorkers(localList: Worker[], remoteList: Worker[]): Worker[] {
   for (const w of remoteList) {
     if (!isTestWorker(w)) workerMap.set(w.id, w);
   }
-  return Array.from(workerMap.values()).sort(
-    (a, b) => (b.rating ?? 0) - (a.rating ?? 0)
-  );
+  return Array.from(workerMap.values());
+}
+
+const SESSION_SHUFFLE_KEY = "workerhub_shuffle_seed";
+
+function hashSeedKey(input: string): number {
+  let hash = 2166136261;
+  for (let i = 0; i < input.length; i++) {
+    hash ^= input.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+
+/** Return a stable per-browser-session shuffle seed (falling back to daily YYYY-MM-DD). */
+export function getSessionShuffleSeed(): string {
+  const dailyFallback = new Date().toISOString().slice(0, 10);
+  if (typeof window === "undefined") return dailyFallback;
+  try {
+    const existing = window.sessionStorage.getItem(SESSION_SHUFFLE_KEY);
+    if (existing) return existing;
+    const generated = `${dailyFallback}-${Math.random().toString(36).slice(2, 10)}`;
+    window.sessionStorage.setItem(SESSION_SHUFFLE_KEY, generated);
+    return generated;
+  } catch {
+    return dailyFallback;
+  }
+}
+
+/**
+ * Keep workers with real reviews (rating > 0) at the top (without sorting by
+ * rating value) and deterministically shuffle rating === 0 workers by seed.
+ */
+export function orderWorkersForDisplay(
+  list: Worker[],
+  seed: string | null
+): Worker[] {
+  const rated = list.filter((w) => (w.rating ?? 0) > 0);
+  const unrated = list.filter((w) => (w.rating ?? 0) <= 0);
+
+  if (!seed || unrated.length <= 1) {
+    return [...rated, ...unrated];
+  }
+
+  const shuffledUnrated = [...unrated].sort((a, b) => {
+    const diff = hashSeedKey(`${seed}:${a.id}`) - hashSeedKey(`${seed}:${b.id}`);
+    return diff !== 0 ? diff : a.id.localeCompare(b.id);
+  });
+
+  return [...rated, ...shuffledUnrated];
 }
 
 /**

@@ -6,6 +6,8 @@ import {
   getImmediateSearchWorkers,
   invalidateWorkerCache,
   filterWorkers,
+  getSessionShuffleSeed,
+  orderWorkersForDisplay,
 } from "@/services/workers";
 import { useGeolocation } from "@/hooks/use-geolocation";
 import { EVENTS, ACTIVE_TOWNS, matchActiveTown } from "@/lib/constants";
@@ -77,6 +79,11 @@ export function HomeClient({
   const serverWorkers =
     remoteResult?.key === queryKey ? remoteResult.workers : baseWorkers;
   const [pendingWorkers, setPendingWorkers] = useState<Worker[]>([]);
+  const [sessionSeed, setSessionSeed] = useState<string | null>(null);
+
+  useEffect(() => {
+    setSessionSeed(getSessionShuffleSeed());
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -108,8 +115,9 @@ export function HomeClient({
       return matchLoc && matchJob;
     });
 
-    return [...visiblePending, ...serverWorkers];
-  }, [serverWorkers, pendingWorkers, deferredLocationQuery, deferredJobQuery]);
+    const orderedServer = orderWorkersForDisplay(serverWorkers, sessionSeed);
+    return [...visiblePending, ...orderedServer];
+  }, [serverWorkers, pendingWorkers, deferredLocationQuery, deferredJobQuery, sessionSeed]);
 
   const locationBadges = useMemo<LocationBadge[]>(() => {
     const byId = new Map<string, Worker>();

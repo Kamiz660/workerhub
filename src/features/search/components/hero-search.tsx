@@ -585,6 +585,105 @@ export function MobileHeroSearch({
               </div>
             )}
           </div>
+
+          {/* Mobile One-Tap Trade Chips */}
+          <div
+            id="mobile-quick-trade-chips"
+            className="mt-2.5 flex flex-wrap items-center gap-1.5"
+            role="group"
+            aria-label={t("hero.jobLabel")}
+          >
+            {(() => {
+              const normalizedJob = jobQuery.trim().toLowerCase();
+              const electricianLabel = t("categories.electrician").split(" ")[0];
+              const plumberLabel = t("categories.plumber").split(" ")[0];
+              const isAll = !normalizedJob;
+              const isElectrician =
+                normalizedJob === "electrician" ||
+                normalizedJob === electricianLabel.toLowerCase();
+              const isPlumber =
+                normalizedJob === "plumber" ||
+                normalizedJob === plumberLabel.toLowerCase();
+
+              return (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setJobQuery("");
+                      setShowJobDropdown(false);
+                      setShowLocationDropdown(false);
+                    }}
+                    aria-pressed={isAll}
+                    className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
+                      isAll
+                        ? "bg-primary text-white border-primary shadow-2xs"
+                        : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+                    }`}
+                  >
+                    {language === "en" ? "All" : "എല്ലാം"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setJobQuery(electricianLabel);
+                      setShowJobDropdown(false);
+                      setShowLocationDropdown(false);
+                    }}
+                    aria-pressed={isElectrician}
+                    className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
+                      isElectrician
+                        ? "bg-primary text-white border-primary shadow-2xs"
+                        : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+                    }`}
+                  >
+                    {electricianLabel}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setJobQuery(plumberLabel);
+                      setShowJobDropdown(false);
+                      setShowLocationDropdown(false);
+                    }}
+                    aria-pressed={isPlumber}
+                    className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
+                      isPlumber
+                        ? "bg-primary text-white border-primary shadow-2xs"
+                        : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+                    }`}
+                  >
+                    {plumberLabel}
+                  </button>
+                  <button
+                    type="button"
+                    onPointerDown={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setShowLocationDropdown(false);
+                      setShowJobDropdown((prev) => !prev);
+                    }}
+                    onClick={(e) => {
+                      if (e.detail === 0) {
+                        setShowLocationDropdown(false);
+                        setShowJobDropdown((prev) => !prev);
+                      }
+                    }}
+                    aria-expanded={showJobDropdown}
+                    aria-controls="mobile-job-dropdown-list"
+                    className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
+                      showJobDropdown
+                        ? "bg-primary/10 text-primary border-primary/30"
+                        : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+                    }`}
+                  >
+                    <span>{language === "en" ? "More" : "കൂടുതൽ"}</span>
+                    <ChevronDown className="h-3 w-3" />
+                  </button>
+                </>
+              );
+            })()}
+          </div>
         </div>
 
         <button
