@@ -169,6 +169,8 @@ export function HomeClient({
       badges.push({ value: extra.value, count: extra.count });
     }
 
+    badges.sort((a, b) => b.count - a.count);
+
     return badges;
   }, [initialWorkers, pendingWorkers]);
 

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist } from "next/font/google";
 import Script from "next/script";
+import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
@@ -120,6 +121,7 @@ export default function RootLayout({
             <DeferredAddWorkerModal />
           </AuthProvider>
         </LanguageProvider>
+        <Analytics />
       </body>
     </html>
   );

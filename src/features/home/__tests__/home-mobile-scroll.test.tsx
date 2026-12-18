@@ -354,4 +354,41 @@ describe("HomeClient mobile scroll behaviors", () => {
     expect(desktopDropdown).toBeInTheDocument();
     expect(within(desktopDropdown!).getByText(expectedCountText)).toBeInTheDocument();
   });
+
+  it("scrolls only the location listbox and sorts dropdown and location badges by worker count descending", async () => {
+    const user = userEvent.setup();
+    const weightedWorkers = [
+      ...seedWorkers,
+      { ...seedWorkers[0], id: "t1", name: "Kochi One", location: "Kochi" },
+      { ...seedWorkers[0], id: "t2", name: "Kochi Two", location: "Kochi" },
+      { ...seedWorkers[0], id: "t3", name: "Kochi Three", location: "Kochi" },
+      { ...seedWorkers[0], id: "t4", name: "Erattupetta One", location: "Erattupetta" },
+    ];
+
+    render(<HomeClient initialWorkers={weightedWorkers} initialDataComplete />);
+
+    const badgesBar = document.getElementById("location-badges-bar")!;
+    const badgeLabels = within(badgesBar)
+      .getAllByRole("button")
+      .map((btn) => btn.textContent || "");
+    expect(badgeLabels[0]).toContain("Koothattukulam");
+    expect(badgeLabels[1]).toContain("Kochi");
+    expect(badgeLabels[2]).toContain("Erattupetta");
+
+    const mobileLocBtn = document.getElementById("location-input-mobile")!;
+    await user.pointer({ keys: "[MouseLeft]", target: mobileLocBtn });
+
+    const mobileDropdown = document.getElementById("mobile-location-dropdown-list")!;
+    expect(mobileDropdown).not.toHaveClass("overflow-y-auto");
+
+    const listbox = within(mobileDropdown).getByRole("listbox");
+    expect(listbox).toHaveClass("max-h-32", "overflow-y-auto");
+
+    const optionTexts = within(listbox)
+      .getAllByRole("option")
+      .map((opt) => opt.textContent || "");
+    expect(optionTexts[0]).toContain("Koothattukulam");
+    expect(optionTexts[1]).toContain("Kochi");
+    expect(optionTexts[2]).toContain("Erattupetta");
+  });
 });
