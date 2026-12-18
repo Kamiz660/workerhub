@@ -11,26 +11,14 @@ import {
   Heart,
   Sparkles,
   CheckCircle2,
-  Zap,
-  Droplet,
-  Hammer,
-  Paintbrush,
-  Wrench,
   Mail,
   Copy,
   Check,
+  Send,
 } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
 import { EVENTS, SUPPORT_EMAIL } from "@/lib/constants";
-
-const popularServices = [
-  { en: "Electricians", ml: "ഇലക്ട്രീഷ്യൻ", slug: "electrician", href: "/services/electricians/koothattukulam", icon: Zap },
-  { en: "Plumbers", ml: "പ്ലംബർ", slug: "plumber", href: "/services/plumbers/koothattukulam", icon: Droplet },
-  { en: "Carpenters", ml: "കാർപെന്റർ", slug: "carpenter", href: "/workers?category=carpenter", icon: Hammer },
-  { en: "Painters", ml: "പെയിന്റർ", slug: "painter", href: "/workers?category=painter", icon: Paintbrush },
-  { en: "Technicians", ml: "ടെക്നീഷ്യൻ", slug: "technician", href: "/workers?category=technician", icon: Wrench },
-  { en: "Masons & Builders", ml: "മേസൺ / നിർമ്മാണം", slug: "mason", href: "/workers?category=mason", icon: HardHat },
-];
+import { ContactDialog } from "@/components/shared/contact-dialog";
 
 const serviceTowns = [
   { en: "Koothattukulam", ml: "കൂത്താട്ടുകുളം" },
@@ -39,6 +27,7 @@ const serviceTowns = [
 export function Footer() {
   const { language } = useLanguage();
   const [copiedEmail, setCopiedEmail] = useState(false);
+  const [contactOpen, setContactOpen] = useState(false);
   const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -157,32 +146,32 @@ export function Footer() {
             </div>
           </div>
 
-          {/* Column 2: Popular Categories (3 of 12 cols) */}
+          {/* Column 2: Contact Us (3 of 12 cols) */}
           <div className="lg:col-span-3 text-center md:text-left">
             <h3 className="text-xs font-bold uppercase tracking-wider text-white mb-4 flex items-center justify-center md:justify-start gap-2">
               <span className="w-1.5 h-1.5 rounded-full bg-primary" />
-              <span>{language === "en" ? "Popular Services" : "പ്രധാന സേവനങ്ങൾ"}</span>
+              <span>{language === "en" ? "Contact Us" : "ബന്ധപ്പെടുക"}</span>
             </h3>
-            <ul className="space-y-2.5">
-              {popularServices.map((service) => {
-                const Icon = service.icon;
-                return (
-                  <li key={service.slug}>
-                    <Link
-                      href={service.href}
-                      className="group inline-flex items-center gap-2.5 text-sm text-slate-300 hover:text-white transition-colors"
-                    >
-                      <div className="w-6 h-6 rounded-md bg-slate-800/80 border border-slate-700/50 flex items-center justify-center text-slate-400 group-hover:text-primary group-hover:border-primary/50 transition-colors">
-                        <Icon className="h-3.5 w-3.5" />
-                      </div>
-                      <span className="group-hover:translate-x-1 transition-transform">
-                        {language === "en" ? service.en : service.ml}
-                      </span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
+            <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 space-y-3 max-w-sm mx-auto md:mx-0">
+              <p className="text-xs text-slate-300 leading-relaxed">
+                {language === "en"
+                  ? "Questions, suggestions, or help listing your trade? Reach us anytime."
+                  : "ചോദ്യങ്ങളോ നിർദ്ദേശങ്ങളോ ഉണ്ടെങ്കിൽ ഞങ്ങൾക്ക് സന്ദേശം അയക്കാം."}
+              </p>
+              <div className="inline-flex items-center gap-1.5 text-xs font-medium text-blue-300 break-all">
+                <Mail className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>{SUPPORT_EMAIL}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setContactOpen(true)}
+                id="footer-contact-btn"
+                className="w-full inline-flex items-center justify-center gap-2 bg-white/10 hover:bg-white/15 border border-slate-700/80 text-white text-xs font-bold py-2.5 px-4 rounded-xl transition-all cursor-pointer active:scale-[0.98]"
+              >
+                <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{language === "en" ? "Send a Message" : "സന്ദേശം അയക്കുക"}</span>
+              </button>
+            </div>
           </div>
 
           {/* Column 3: Service Town & Coverage Area (3 of 12 cols) */}
@@ -306,6 +295,8 @@ export function Footer() {
           </div>
         </div>
       </div>
+
+      <ContactDialog open={contactOpen} onOpenChange={setContactOpen} />
     </footer>
   );
 }
