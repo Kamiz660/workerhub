@@ -472,8 +472,8 @@ export function MobileHeroSearch({
                 {jobQuery
                   ? jobQuery
                   : language === "en"
-                  ? "All Services (Tap to choose)"
-                  : "എല്ലാ സേവനങ്ങളും (തിരഞ്ഞെടുക്കുക)"}
+                  ? "Tap to choose"
+                  : "ജോലി തിരഞ്ഞെടുക്കുക"}
               </span>
             </button>
 
