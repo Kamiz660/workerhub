@@ -135,10 +135,10 @@ describe("HomeClient mobile scroll behaviors", () => {
       });
 
       const plumberButtons = screen.getAllByRole("button", { name: "Plumber" });
-      expect(plumberButtons.length).toBeGreaterThanOrEqual(3);
+      expect(plumberButtons.length).toBeGreaterThanOrEqual(2);
 
-      // [0] is mobile quick trade chip; [1] is MobileCategoryGrid; [2] is DesktopCategoryRow
-      await user.click(plumberButtons[1]);
+      // First button is MobileCategoryGrid; second is DesktopCategoryRow
+      await user.click(plumberButtons[0]);
       expect(scrollToSpy).toHaveBeenCalledTimes(1);
       expect(scrollToSpy).toHaveBeenCalledWith({
         top: 640,
@@ -148,7 +148,7 @@ describe("HomeClient mobile scroll behaviors", () => {
       scrollToSpy.mockClear();
 
       const electricianButtons = screen.getAllByRole("button", { name: "Electrician" });
-      await user.click(electricianButtons[1]);
+      await user.click(electricianButtons[0]);
       expect(scrollToSpy).toHaveBeenCalledTimes(1);
       expect(scrollToSpy).toHaveBeenCalledWith({
         top: 640,
@@ -157,7 +157,7 @@ describe("HomeClient mobile scroll behaviors", () => {
 
       // Desktop row click should NOT call mobile scrollTo
       scrollToSpy.mockClear();
-      await user.click(plumberButtons[2]);
+      await user.click(plumberButtons[1]);
       expect(scrollToSpy).not.toHaveBeenCalled();
     },
     15000
@@ -391,48 +391,6 @@ describe("HomeClient mobile scroll behaviors", () => {
     expect(optionTexts[0]).toContain("Koothattukulam");
     expect(optionTexts[1]).toContain("Kochi");
     expect(optionTexts[2]).toContain("Erattupetta");
-  });
-
-  it("filters workers in 1 tap via mobile quick trade chips (All, Electrician, Plumber, More)", async () => {
-    const user = userEvent.setup();
-    const chipWorkers = [
-      {
-        ...seedWorkers[0],
-        id: "chip-p",
-        name: "Plumber Only",
-        profession: "Plumber",
-        category: "plumber" as const,
-        services: ["Pipe Repair"],
-        bio: "Plumbing specialist.",
-      },
-      {
-        ...seedWorkers[0],
-        id: "chip-e",
-        name: "Electrician Only",
-        profession: "Electrician",
-        category: "electrician" as const,
-        services: ["House Wiring"],
-        bio: "Electrical specialist.",
-      },
-    ];
-    render(<HomeClient initialWorkers={chipWorkers} initialDataComplete />);
-
-    const chipsBar = document.getElementById("mobile-quick-trade-chips")!;
-    expect(chipsBar).toBeInTheDocument();
-
-    await user.click(within(chipsBar).getByRole("button", { name: "Plumber" }));
-    await waitFor(() => {
-      expect(screen.getByText("Plumber Only")).toBeInTheDocument();
-      expect(screen.queryByText("Electrician Only")).not.toBeInTheDocument();
-    });
-
-    await user.click(within(chipsBar).getByRole("button", { name: "All" }));
-    await waitFor(() => {
-      expect(screen.getByText("Electrician Only")).toBeInTheDocument();
-    });
-
-    await user.click(within(chipsBar).getByRole("button", { name: "More" }));
-    expect(document.getElementById("mobile-job-dropdown-list")).toBeInTheDocument();
   });
 
   it("keeps rated workers (rating > 0) at top without sorting by rating and shuffles rating === 0 deterministically by seed", () => {

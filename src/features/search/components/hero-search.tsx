@@ -443,120 +443,81 @@ export function MobileHeroSearch({
 
         {/* Job Field */}
         <div className="relative z-20">
-          <span className="block text-[15px] font-bold text-gray-900 mb-2">
+          <label htmlFor="job-input-mobile" className="block text-[15px] font-bold text-gray-900 mb-2">
             {t("hero.jobLabel")}
-          </span>
+          </label>
           <div className="relative w-full z-20" ref={jobDropdownRef}>
-            {/* Mobile One-Tap Trade Pills */}
-            <div
-              id="mobile-quick-trade-chips"
-              className="flex flex-wrap items-center gap-2"
-              role="group"
-              aria-label={t("hero.jobLabel")}
-            >
-              {(() => {
-                const normalizedJob = jobQuery.trim().toLowerCase();
-                const electricianLabel = t("categories.electrician").split(" ")[0];
-                const plumberLabel = t("categories.plumber").split(" ")[0];
-                const isAll = !normalizedJob;
-                const isElectrician =
-                  normalizedJob === "electrician" ||
-                  normalizedJob === electricianLabel.toLowerCase();
-                const isPlumber =
-                  normalizedJob === "plumber" ||
-                  normalizedJob === plumberLabel.toLowerCase();
-                const isOtherSelected = Boolean(normalizedJob) && !isElectrician && !isPlumber;
+            <Briefcase className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4.5 w-4.5 text-primary/80 pointer-events-none z-10" />
 
-                return (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setJobQuery("");
-                        setShowJobDropdown(false);
-                        setShowLocationDropdown(false);
-                      }}
-                      aria-pressed={isAll}
-                      className={`min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
-                        isAll
-                          ? "bg-primary text-white border-primary shadow-2xs"
-                          : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
-                      }`}
-                    >
-                      {language === "en" ? "All" : "എല്ലാം"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setJobQuery(electricianLabel);
-                        setShowJobDropdown(false);
-                        setShowLocationDropdown(false);
-                      }}
-                      aria-pressed={isElectrician}
-                      className={`min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
-                        isElectrician
-                          ? "bg-primary text-white border-primary shadow-2xs"
-                          : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
-                      }`}
-                    >
-                      {electricianLabel}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setJobQuery(plumberLabel);
-                        setShowJobDropdown(false);
-                        setShowLocationDropdown(false);
-                      }}
-                      aria-pressed={isPlumber}
-                      className={`min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
-                        isPlumber
-                          ? "bg-primary text-white border-primary shadow-2xs"
-                          : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
-                      }`}
-                    >
-                      {plumberLabel}
-                    </button>
-                    <button
-                      id="job-input-mobile"
-                      type="button"
-                      onPointerDown={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        if (typeof document !== "undefined" && document.activeElement instanceof HTMLElement) {
-                          document.activeElement.blur();
-                        }
-                        setShowLocationDropdown(false);
-                        setShowJobDropdown((prev) => !prev);
-                      }}
-                      onClick={(e) => {
-                        if (e.detail === 0) {
-                          setShowLocationDropdown(false);
-                          setShowJobDropdown((prev) => !prev);
-                        }
-                      }}
-                      aria-expanded={showJobDropdown}
-                      aria-haspopup="listbox"
-                      aria-controls="mobile-job-dropdown-list"
-                      className={`min-h-[40px] inline-flex items-center gap-1 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
-                        isOtherSelected
-                          ? "bg-primary text-white border-primary shadow-2xs"
-                          : showJobDropdown
-                          ? "bg-primary/10 text-primary border-primary/30"
-                          : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
-                      }`}
-                    >
-                      <span>{isOtherSelected ? jobQuery : language === "en" ? "More" : "കൂടുതൽ"}</span>
-                      {showJobDropdown ? (
-                        <ChevronUp className="h-3.5 w-3.5" />
-                      ) : (
-                        <ChevronDown className="h-3.5 w-3.5" />
-                      )}
-                    </button>
-                  </>
-                );
-              })()}
-            </div>
+            {/* Dropdown Selector Button (Normal Mobile Dropdown) */}
+            <button
+              id="job-input-mobile"
+              type="button"
+              onPointerDown={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                if (typeof document !== "undefined" && document.activeElement instanceof HTMLElement) {
+                  document.activeElement.blur();
+                }
+                setShowLocationDropdown(false);
+                setShowJobDropdown((prev) => !prev);
+              }}
+              className="w-full bg-white border border-gray-200/90 focus:border-primary/50 focus:ring-2 focus:ring-primary/20 rounded-xl pl-11 pr-20 py-3.5 text-sm text-left transition-[border-color,box-shadow] shadow-sm flex items-center justify-between cursor-pointer"
+              aria-label="Select Service"
+              aria-expanded={showJobDropdown}
+              aria-haspopup="listbox"
+              aria-controls="mobile-job-dropdown-list"
+            >
+              {jobQuery ? (
+                <span className="font-semibold text-gray-900 truncate">
+                  {jobQuery}
+                </span>
+              ) : (
+                <RotatingPlaceholder
+                  examples={jobExamples}
+                  className="font-medium text-gray-400 truncate transition-[opacity,transform] duration-700 ease-in-out"
+                />
+              )}
+            </button>
+
+            {/* Clear Button if service is selected */}
+            {jobQuery && (
+              <button
+                type="button"
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setJobQuery("");
+                }}
+                className="absolute right-10 top-0 bottom-0 px-2 text-gray-400 hover:text-gray-600 active:text-primary transition-colors cursor-pointer flex items-center justify-center z-30"
+                aria-label="Clear Service Selection"
+                title="Clear"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+
+            {/* Dropdown toggle chevron */}
+            <button
+              type="button"
+              onPointerDown={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                if (typeof document !== "undefined" && document.activeElement instanceof HTMLElement) {
+                  document.activeElement.blur();
+                }
+                setShowLocationDropdown(false);
+                setShowJobDropdown((prev) => !prev);
+              }}
+              className="absolute right-1 top-0 bottom-0 w-10 text-gray-400 hover:text-gray-600 active:text-primary transition-colors cursor-pointer flex items-center justify-center z-30"
+              aria-label="Toggle Service List"
+            >
+              {showJobDropdown ? (
+                <ChevronUp className="h-4.5 w-4.5 text-primary" />
+              ) : (
+                <ChevronDown className="h-4.5 w-4.5" />
+              )}
+            </button>
 
             {/* Job Suggestions Dropdown (Shows all options always) */}
             {showJobDropdown && (
