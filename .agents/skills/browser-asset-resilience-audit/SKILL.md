@@ -23,7 +23,8 @@ Use this skill when investigating unstyled HTML renders, missing CSS/JS chunks, 
 ### 1. CSS Delivery
 - Inspect `src/app/layout.tsx`, `src/app/globals.css`, `postcss.config.*`, and `next.config.*` to verify how Next.js compiles and serves CSS (`<link rel="stylesheet">` chunks, Tailwind v3/v4 setup, PostCSS plugins).
 - Check whether critical above-the-fold styles depend on client-side JS or dynamic imports (`next/dynamic` CSS chunks).
-- Check live/build CSS asset URLs (`/_next/static/css/...`) and HTTP response headers (`Content-Type: text/css`, `Cache-Control`, status codes, redirects).
+- Check live/build CSS asset URLs (`/_next/static/css/...` or `/_next/static/chunks/*.css` in Next.js 16+/Turbopack) and HTTP response headers (`Content-Type: text/css`, `Cache-Control`, status codes, redirects).
+- When a live production URL is available, fetch the HTML and linked CSS files directly (read-only HTTP GET) to verify live status codes, headers, and compiled CSS syntax rather than guessing from source files alone.
 - Scan for dynamically constructed Tailwind class names (e.g., template strings like `` `bg-${color}-500` ``) that Tailwind's static extractor could purge in production.
 - Check for external CSS or font dependencies (`next/font/google`, CDN stylesheets) that could block or fail in restricted networks.
 
@@ -39,13 +40,17 @@ Use this skill when investigating unstyled HTML renders, missing CSS/JS chunks, 
 - Check for any service worker (`sw.js`, PWA registration) or aggressive browser/CDN caching that could serve stale manifests or assets.
 
 ### 4. Browser Compatibility (Android WebView & In-App Browsers)
-- Inspect `src/app/globals.css` and component styles for newer CSS features (e.g., Tailwind v4 `@layer`, `@property`, `oklch()` colors, `color-mix()`, `backdrop-blur`, CSS nesting, `:has()`) that older Android System WebView versions or in-app browsers may drop or fail to parse.
+- Inspect `package.json` (`tailwindcss` version, `browserslist`), `src/app/globals.css`, and the **compiled production CSS** for modern CSS features that cause whole-stylesheet or rule drops in older Android System WebView, UC Browser, Opera Mini, or in-app browsers:
+  - `@layer` (requires Chrome/Android WebView 99+; if unsupported, entire `@layer base` and `@layer utilities` blocks are ignored, producing unstyled HTML).
+  - `oklch()`, `oklab()`, and `lab()` (Tailwind v4 / Lightning CSS often compiles `oklch()` into `lab()`, which requires Chrome/Android WebView 111+ / Safari 15+).
+  - `color-mix()` (requires Chrome/Android WebView 111+ / Safari 16.2+).
+  - `@property`, `backdrop-filter`, CSS nesting, and `:where()` / `:is()`.
 - Check browser API usage (`navigator.clipboard`, `navigator.geolocation`, `IntersectionObserver`, `AbortSignal.timeout`, `sessionStorage`/`localStorage` under restricted storage) for unguarded calls that throw in WebViews.
 - Verify `<meta name="viewport">` / Next.js `viewport` export and responsive layout behavior (`100vh` vs `100dvh`, sticky bars, overflow).
 
 ### 5. Automated Testing Recommendations
 - Recommend focused Playwright tests (without installing Playwright unless asked) covering:
-  - Successful CSS loading (no failed `/_next/static/css/` requests, computed styles applied).
+  - Successful CSS loading (no failed `/_next/static/css/` or `/_next/static/chunks/*.css` requests, computed styles applied).
   - Successful JavaScript loading (no failed `/_next/static/chunks/` requests).
   - Zero failed network assets (`status >= 400` or `requestfailed`).
   - Zero uncaught `pageerror` or `console.error` hydration/runtime errors.
