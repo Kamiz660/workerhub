@@ -8,10 +8,11 @@
 import { z } from "zod";
 import { supabase } from "@/lib/supabase";
 import { normalizeLocationQuery } from "@/lib/constants";
-import type { Worker, Review } from "@/lib/types";
+import { getAccessToken } from "@/features/auth/auth-service";
+import type { Worker, Review, WorkerOwnerStatus } from "@/lib/types";
 
 export const PUBLIC_WORKER_COLUMNS =
-  "id,name,profession,category,rating,reviewCount,location,experience,jobsCompleted,hourlyRate,bio,services,verified,available,phone,image,status,created_at";
+  "id,name,profession,category,rating,reviewCount,location,experience,jobsCompleted,hourlyRate,bio,services,certifications,work_highlights,languages,verified,available,phone,image,status,created_at";
 
 export const PUBLIC_REVIEW_COLUMNS =
   "id,worker_id,author_name,rating,comment,created_at";
@@ -287,6 +288,78 @@ export function validateProfilePic(file: File): string | null {
   return null;
 }
 
+export const UpdateWorkerCredentialsSchema = z.object({
+  profession: z
+    .string()
+    .trim()
+    .max(80)
+    .optional()
+    .default("")
+    .refine(
+      (val) => !val || countAlphabeticChars(val) >= 3,
+      "Profession must contain at least 3 letters"
+    )
+    .refine(
+      (val) => !val || (!containsPromotionalLink(val) && !containsRepeatedCharSpam(val) && !containsPlaceholderWord(val)),
+      "Profession contains disallowed text or links"
+    ),
+  location: z
+    .string()
+    .trim()
+    .min(2, "Location is required")
+    .max(100)
+    .refine(
+      (val) => !isVagueLocation(val),
+      "Please enter your town or locality, not just a state or country"
+    )
+    .optional(),
+  experience: z.number().int().min(0).max(70).nullable().optional(),
+  hourlyRate: z.number().int().min(0).max(50000).nullable().optional(),
+  available: z.boolean().optional(),
+  bio: z
+    .string()
+    .trim()
+    .max(1000)
+    .refine(
+      (val) => !val || (!containsPromotionalLink(val) && !containsRepeatedCharSpam(val)),
+      "Bio cannot contain links or repeated-character spam"
+    )
+    .optional(),
+  services: z
+    .array(
+      z
+        .string()
+        .trim()
+        .min(2)
+        .max(60)
+        .refine(
+          (val) => !containsPromotionalLink(val) && !containsRepeatedCharSpam(val),
+          "Services cannot contain links or repeated-character spam"
+        )
+    )
+    .max(15)
+    .optional(),
+  certifications: z.array(z.string().trim().min(2).max(100)).max(10).optional(),
+  workHighlights: z.array(z.string().trim().min(2).max(140)).max(10).optional(),
+  languages: z.array(z.string().trim().min(2).max(40)).max(10).optional(),
+});
+
+export type UpdateWorkerCredentialsInput = z.infer<typeof UpdateWorkerCredentialsSchema>;
+
+interface WorkerDbRow extends Omit<Worker, "workHighlights"> {
+  work_highlights?: string[];
+}
+
+function mapWorkerRow(row: WorkerDbRow): Worker {
+  const { work_highlights, ...rest } = row;
+  return {
+    ...rest,
+    certifications: Array.isArray(rest.certifications) ? rest.certifications : [],
+    workHighlights: Array.isArray(work_highlights) ? work_highlights : [],
+    languages: Array.isArray(rest.languages) ? rest.languages : [],
+  };
+}
+
 // ─── Queries (Public anon client, RLS + column grants enforced) ─────
 
 export async function getWorkers(): Promise<Worker[]> {
@@ -296,7 +369,7 @@ export async function getWorkers(): Promise<Worker[]> {
     .order("rating", { ascending: false });
 
   if (error) throw new Error(`Failed to fetch workers: ${error.message}`);
-  return (data ?? []) as Worker[];
+  return ((data ?? []) as WorkerDbRow[]).map(mapWorkerRow);
 }
 
 export async function getWorkerById(
@@ -309,7 +382,7 @@ export async function getWorkerById(
     .single();
 
   if (error) return undefined;
-  return data as Worker;
+  return mapWorkerRow(data as WorkerDbRow);
 }
 
 export async function searchWorkers(
@@ -333,7 +406,55 @@ export async function searchWorkers(
 
   const { data, error } = await query;
   if (error) throw new Error(`Search failed: ${error.message}`);
-  return (data ?? []) as Worker[];
+  return ((data ?? []) as WorkerDbRow[]).map(mapWorkerRow);
+}
+
+function isSupabaseConfigured(): boolean {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
+  return Boolean(
+    url &&
+      key &&
+      !url.includes("placeholder-url.supabase.co") &&
+      !key.includes("placeholder-anon-key")
+  );
+}
+
+export async function getWorkerOwnerStatus(
+  workerId: string
+): Promise<WorkerOwnerStatus> {
+  if (!isSupabaseConfigured() || typeof supabase.rpc !== "function") {
+    return { isClaimed: false, isOwner: false, ownerId: null };
+  }
+  const { data, error } = await supabase.rpc("get_worker_owner_status", {
+    p_worker_id: workerId,
+  });
+
+  if (error || !Array.isArray(data) || data.length === 0) {
+    return { isClaimed: false, isOwner: false, ownerId: null };
+  }
+
+  const row = data[0] as {
+    is_claimed?: boolean;
+    is_owner?: boolean;
+    owner_id?: string | null;
+  };
+  return {
+    isClaimed: Boolean(row.is_claimed),
+    isOwner: Boolean(row.is_owner),
+    ownerId: row.owner_id ?? null,
+  };
+}
+
+export async function getMyWorkerListing(): Promise<Worker | null> {
+  if (!isSupabaseConfigured() || typeof supabase.rpc !== "function") {
+    return null;
+  }
+  const { data, error } = await supabase.rpc("get_my_worker_listing");
+  if (error || !Array.isArray(data) || data.length === 0) {
+    return null;
+  }
+  return mapWorkerRow(data[0] as WorkerDbRow);
 }
 
 // ─── Mutations (Server API route) ───────────────────────────────────
@@ -348,6 +469,11 @@ export async function addWorker(
     throw new Error("Invalid submission.");
   }
 
+  const token = await getAccessToken();
+  const authHeaders: Record<string, string> = token
+    ? { Authorization: `Bearer ${token}` }
+    : {};
+
   let response: Response;
   if (avatarFile) {
     const validationError = validateProfilePic(avatarFile);
@@ -359,12 +485,13 @@ export async function addWorker(
 
     response = await fetch("/api/workers", {
       method: "POST",
+      headers: authHeaders,
       body: formData,
     });
   } else {
     response = await fetch("/api/workers", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...authHeaders },
       body: JSON.stringify(parsed),
     });
   }
@@ -379,6 +506,145 @@ export async function addWorker(
   }
 
   return body.worker as Worker;
+}
+
+export async function updateWorkerCredentials(
+  workerId: string,
+  input: UpdateWorkerCredentialsInput
+): Promise<Worker> {
+  const parsed = UpdateWorkerCredentialsSchema.parse(input);
+  const token = await getAccessToken();
+  if (!token) {
+    throw new Error("Please log in to edit your credentials.");
+  }
+
+  const response = await fetch(`/api/workers/${encodeURIComponent(workerId)}`, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(parsed),
+  });
+
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(
+      typeof body?.error === "string"
+        ? body.error
+        : "Failed to update credentials."
+    );
+  }
+
+  return body.worker as Worker;
+}
+
+export async function verifyAndClaimWorkerWithOtp(
+  workerId: string,
+  phone: string
+): Promise<{ workerId: string }> {
+  const token = await getAccessToken();
+  if (!token) {
+    throw new Error("Please log in as a Service Provider first.");
+  }
+
+  const response = await fetch(
+    `/api/workers/${encodeURIComponent(workerId)}/claim`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ mode: "otp_verify", phone }),
+    }
+  );
+
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(
+      typeof body?.error === "string"
+        ? body.error
+        : "Could not claim this worker profile."
+    );
+  }
+
+  return { workerId: body.workerId as string };
+}
+
+export async function checkWorkerPhoneMatchesForOtp(
+  workerId: string,
+  phone: string
+): Promise<{ matches: boolean; alreadyClaimed?: boolean }> {
+  const token = await getAccessToken();
+  if (!token) {
+    throw new Error("Please log in as a Service Provider first.");
+  }
+
+  const response = await fetch(
+    `/api/workers/${encodeURIComponent(workerId)}/claim`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ mode: "check_phone", phone }),
+    }
+  );
+
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(
+      typeof body?.error === "string"
+        ? body.error
+        : "Unable to verify phone match."
+    );
+  }
+
+  return {
+    matches: Boolean(body.matches),
+    alreadyClaimed: Boolean(body.alreadyClaimed),
+  };
+}
+
+export async function submitWorkerClaimRequest(
+  workerId: string,
+  phone: string,
+  details: string
+): Promise<{ message: string }> {
+  const token = await getAccessToken();
+  if (!token) {
+    throw new Error("Please log in as a Service Provider first.");
+  }
+
+  const response = await fetch(
+    `/api/workers/${encodeURIComponent(workerId)}/claim`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ mode: "admin_request", phone, details }),
+    }
+  );
+
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(
+      typeof body?.error === "string"
+        ? body.error
+        : "Failed to submit claim request."
+    );
+  }
+
+  return {
+    message:
+      typeof body?.message === "string"
+        ? body.message
+        : "Claim request submitted for admin verification.",
+  };
 }
 
 // ─── Reviews ────────────────────────────────────────────────────────

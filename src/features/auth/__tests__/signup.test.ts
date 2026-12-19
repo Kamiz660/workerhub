@@ -73,16 +73,18 @@ describe("signUp", () => {
       options: {
         data: {
           name: "Alice",
+          account_type: "customer",
         },
       },
     });
 
-    // Assert profile was inserted with role "user"
+    // Assert profile was inserted with role "user" and account_type "customer"
     expect(supabase.from).toHaveBeenCalledWith("profiles");
     expect(mockInsert).toHaveBeenCalledWith({
       id: "uuid-1",
       name: "Alice",
       role: "user",
+      account_type: "customer",
     });
 
     // Assert return value
@@ -93,6 +95,7 @@ describe("signUp", () => {
         email: "alice@example.com",
         name: "Alice",
         role: "user",
+        accountType: "customer",
       },
     });
   });
@@ -222,6 +225,45 @@ describe("signUp", () => {
         email: "trigger@example.com",
         name: "Trigger User",
         role: "user",
+        accountType: "customer",
+      },
+    });
+  });
+
+  it("persists worker accountType when signing up as service provider", async () => {
+    const mockInsert = vi.fn().mockResolvedValue({ error: null });
+    vi.mocked(supabase.auth.signUp).mockResolvedValue({
+      data: {
+        user: { id: "uuid-5", email: "worker@example.com" },
+        session: {},
+      },
+      error: null,
+    } as unknown as Awaited<ReturnType<typeof supabase.auth.signUp>>);
+    vi.mocked(supabase.from).mockReturnValue({
+      insert: mockInsert,
+    } as unknown as ReturnType<typeof supabase.from>);
+
+    const result = await signUp({
+      name: "Worker Pro",
+      email: "worker@example.com",
+      password: "securepass",
+      accountType: "worker",
+    });
+
+    expect(mockInsert).toHaveBeenCalledWith({
+      id: "uuid-5",
+      name: "Worker Pro",
+      role: "user",
+      account_type: "worker",
+    });
+    expect(result).toEqual({
+      success: true,
+      user: {
+        id: "uuid-5",
+        email: "worker@example.com",
+        name: "Worker Pro",
+        role: "user",
+        accountType: "worker",
       },
     });
   });

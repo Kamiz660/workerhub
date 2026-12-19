@@ -33,14 +33,18 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import type { Worker, Review } from "@/lib/types";
+import type { Worker, Review, WorkerOwnerStatus } from "@/lib/types";
 import { useLanguage } from "@/context/language-context";
 import { useAuth } from "@/context/auth-context";
 import { AuthDialog } from "@/components/shared/auth-dialog";
 import { RequestRemovalDialog } from "@/components/shared/request-removal-dialog";
+import { WorkerCredentialsPanel } from "@/features/workers/components/worker-credentials-panel";
+import { ClaimWorkerDialog } from "@/features/workers/components/claim-worker-dialog";
 import { getTelLink, getWhatsAppLink } from "@/lib/contact";
 import { trackMetaConversion } from "@/lib/meta-tracker";
 import { trackClarityEvent } from "@/lib/clarity";
+import { getWorkerOwnerStatus } from "@/lib/workers-api";
+import { startOrOpenConversation } from "@/lib/messages-api";
 import {
   getReviewsByWorkerId,
   hasUserReviewedWorker,
@@ -59,9 +63,17 @@ export function WorkerProfileClient({
   initialReviewsError = false,
 }: WorkerProfileClientProps) {
   const { t, language } = useLanguage();
-  const { user } = useAuth();
+  const { user, myWorker, refreshMyWorker } = useAuth();
   const router = useRouter();
-  const [worker] = useState<Worker>(initialWorker);
+  const [worker, setWorker] = useState<Worker>(initialWorker);
+  const [ownerStatus, setOwnerStatus] = useState<WorkerOwnerStatus>({
+    isClaimed: false,
+    isOwner: false,
+    ownerId: null,
+  });
+  const [claimDialogOpen, setClaimDialogOpen] = useState(false);
+  const [startingDm, setStartingDm] = useState(false);
+  const [dmError, setDmError] = useState<string | null>(null);
   const [reviews, setReviews] = useState<Review[]>(initialReviews);
   const [reviewsError, setReviewsError] = useState<boolean>(initialReviewsError);
   const [retryingReviews, setRetryingReviews] = useState<boolean>(false);
@@ -89,6 +101,45 @@ export function WorkerProfileClient({
   const [reportSubmitted, setReportSubmitted] = useState(false);
   const [isSubmittingReport, setIsSubmittingReport] = useState(false);
   const [removalDialogOpen, setRemovalDialogOpen] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    getWorkerOwnerStatus(worker.id)
+      .then((status) => {
+        if (active) setOwnerStatus(status);
+      })
+      .catch(() => {
+        // Non-blocking for seed profiles or offline state
+      });
+    return () => {
+      active = false;
+    };
+  }, [worker.id, user?.id]);
+
+  const handleStartDirectMessage = async () => {
+    setDmError(null);
+    if (!user) {
+      setAuthDialogOpen(true);
+      return;
+    }
+    if (!ownerStatus.ownerId || ownerStatus.ownerId === user.id || startingDm) {
+      return;
+    }
+    setStartingDm(true);
+    try {
+      const conv = await startOrOpenConversation({
+        recipientUserId: ownerStatus.ownerId,
+        workerId: worker.id,
+      });
+      router.push(`/messages/${conv.id}`);
+    } catch (err) {
+      setDmError(
+        err instanceof Error ? err.message : "Unable to start direct message."
+      );
+    } finally {
+      setStartingDm(false);
+    }
+  };
 
   useEffect(() => {
     trackMetaConversion("ViewContent", {
@@ -477,18 +528,20 @@ export function WorkerProfileClient({
                     </div>
                   </div>
 
-                  {/* About */}
-                  <div className="mt-6 pt-6 border-t border-slate-100">
-                    <h2 className="text-base font-bold text-slate-900 mb-2.5 flex items-center gap-2">
-                      <Sparkles className="h-4 w-4 text-primary" />
-                      <span>
-                        {language === "en" ? `About ${firstName}` : `${firstName}-നെക്കുറിച്ച്`}
-                      </span>
-                    </h2>
-                    <p className="text-sm sm:text-base text-slate-700 leading-relaxed">
-                      {bioDisplay}
-                    </p>
-                  </div>
+                  {/* About (Leave blank if unset unless provided) */}
+                  {worker.bio?.trim() && (
+                    <div className="mt-6 pt-6 border-t border-slate-100">
+                      <h2 className="text-base font-bold text-slate-900 mb-2.5 flex items-center gap-2">
+                        <Sparkles className="h-4 w-4 text-primary" />
+                        <span>
+                          {language === "en" ? `About ${firstName}` : `${firstName}-നെക്കുറിച്ച്`}
+                        </span>
+                      </h2>
+                      <p className="text-sm sm:text-base text-slate-700 leading-relaxed">
+                        {bioDisplay}
+                      </p>
+                    </div>
+                  )}
 
                   {/* Service Area */}
                   <div className="mt-6 pt-6 border-t border-slate-100">
@@ -513,6 +566,13 @@ export function WorkerProfileClient({
                     </div>
                   </div>
                 </div>
+
+                {/* Credential & Self-Serve Fill-as-you-go Panel */}
+                <WorkerCredentialsPanel
+                  worker={worker}
+                  isOwner={ownerStatus.isOwner}
+                  onWorkerUpdated={(updated) => setWorker(updated)}
+                />
 
                 {/* Layer 2: Services Offered */}
                 <div className="bg-gradient-to-br from-blue-200 via-blue-100/20 to-white border border-blue-200/90 rounded-2xl p-6 sm:p-7 shadow-2xs">
@@ -858,8 +918,21 @@ export function WorkerProfileClient({
                   )}
                 </div>
 
-                {/* Mobile Report Profile Link */}
+                {/* Mobile Claim & Report Links */}
                 <div className="flex flex-col items-center sm:items-start gap-2 pt-1 pb-4 lg:hidden">
+                  {!ownerStatus.isClaimed &&
+                    user?.accountType === "worker" &&
+                    !myWorker && (
+                      <button
+                        type="button"
+                        onClick={() => setClaimDialogOpen(true)}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-primary/25 bg-primary/5 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/10 transition-colors cursor-pointer"
+                        id="mobile-claim-listing-btn"
+                      >
+                        <ShieldCheck className="h-3.5 w-3.5" />
+                        <span>Claim this profile</span>
+                      </button>
+                    )}
                   <button
                     onClick={() => setReportDialogOpen(true)}
                     className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
@@ -932,6 +1005,25 @@ export function WorkerProfileClient({
                         </span>
                       </a>
                     )}
+
+                    {ownerStatus.isClaimed &&
+                      ownerStatus.ownerId &&
+                      (!user || user.id !== ownerStatus.ownerId) && (
+                        <button
+                          type="button"
+                          onClick={handleStartDirectMessage}
+                          disabled={startingDm}
+                          className="w-full relative inline-flex items-center justify-center bg-slate-900 hover:bg-slate-800 text-white font-bold h-12 px-6 rounded-xl shadow-xs transition-all cursor-pointer text-sm"
+                          id="desktop-sidebar-message-btn"
+                        >
+                          <MessageSquare className="h-4 w-4 text-white absolute left-5 shrink-0" />
+                          <span>{startingDm ? "Opening chat..." : "Direct Message"}</span>
+                        </button>
+                      )}
+
+                    {dmError && (
+                      <p className="text-xs text-red-600 font-medium">{dmError}</p>
+                    )}
                   </div>
 
                   <div className="space-y-2.5 pt-2 text-xs text-slate-600 border-t border-slate-100">
@@ -974,6 +1066,19 @@ export function WorkerProfileClient({
                 </div>
 
                 <div className="flex flex-col items-center gap-2.5 pt-1">
+                  {!ownerStatus.isClaimed &&
+                    user?.accountType === "worker" &&
+                    !myWorker && (
+                      <button
+                        type="button"
+                        onClick={() => setClaimDialogOpen(true)}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-primary/25 bg-primary/5 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/10 transition-colors cursor-pointer"
+                        id="desktop-claim-listing-btn"
+                      >
+                        <ShieldCheck className="h-3.5 w-3.5" />
+                        <span>Claim this profile</span>
+                      </button>
+                    )}
                   <button
                     onClick={() => setReportDialogOpen(true)}
                     className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
@@ -1022,7 +1127,7 @@ export function WorkerProfileClient({
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => handleContactClick("whatsapp")}
-            className="inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold h-12 px-5 rounded-xl shadow-sm active:scale-[0.98] transition-all shrink-0 whitespace-nowrap cursor-pointer text-sm"
+            className="inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold h-12 px-4 rounded-xl shadow-sm active:scale-[0.98] transition-all shrink-0 whitespace-nowrap cursor-pointer text-sm"
             title="WhatsApp"
             id="profile-whatsapp-btn-mobile"
           >
@@ -1030,6 +1135,21 @@ export function WorkerProfileClient({
             <span>WhatsApp</span>
           </a>
         )}
+
+        {ownerStatus.isClaimed &&
+          ownerStatus.ownerId &&
+          (!user || user.id !== ownerStatus.ownerId) && (
+            <button
+              type="button"
+              onClick={handleStartDirectMessage}
+              disabled={startingDm}
+              className="inline-flex items-center justify-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white font-semibold h-12 px-3.5 rounded-xl shadow-sm active:scale-[0.98] transition-all shrink-0 whitespace-nowrap cursor-pointer text-xs"
+              id="profile-message-btn-mobile"
+            >
+              <MessageSquare className="h-4 w-4 text-white shrink-0" />
+              <span>{startingDm ? "..." : "Message"}</span>
+            </button>
+          )}
       </div>
 
       {/* Report Profile Dialog */}
@@ -1125,6 +1245,21 @@ export function WorkerProfileClient({
         onOpenChange={setRemovalDialogOpen}
         workerId={worker.id}
         workerName={worker.name}
+      />
+
+      <ClaimWorkerDialog
+        open={claimDialogOpen}
+        onOpenChange={setClaimDialogOpen}
+        workerId={worker.id}
+        workerName={worker.name}
+        onClaimed={() => {
+          setOwnerStatus({
+            isClaimed: true,
+            isOwner: true,
+            ownerId: user?.id ?? null,
+          });
+          void refreshMyWorker?.();
+        }}
       />
     </>
   );

@@ -51,6 +51,7 @@ describe("getCurrentUser", () => {
       email: "alice@example.com",
       name: "Alice",
       role: "user",
+      accountType: "customer",
     });
 
     // Assert it is pure read-only

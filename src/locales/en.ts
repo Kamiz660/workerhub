@@ -7,6 +7,12 @@ export const en = {
     oneMin: "≈1 min",
     loading: "Loading...",
   },
+  nav: {
+    workers: "Workers",
+    jobs: "Job Board",
+    messages: "Messages",
+    account: "Account",
+  },
   auth: {
     welcomeBack: "Welcome back",
     loginTitle: "Log in to WorkerHub",

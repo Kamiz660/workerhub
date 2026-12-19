@@ -7,6 +7,12 @@ export const ml = {
     oneMin: "≈1 മിനിറ്റ്",
     loading: "കാത്തിരിക്കൂ...",
   },
+  nav: {
+    workers: "തൊഴിലാളികൾ",
+    jobs: "ജോലികൾ",
+    messages: "സന്ദേശങ്ങൾ",
+    account: "അക്കൗണ്ട്",
+  },
   auth: {
     welcomeBack: "വീണ്ടും സ്വാഗതം",
     loginTitle: "WorkerHub ലോഗ് ഇൻ ചെയ്യുക",

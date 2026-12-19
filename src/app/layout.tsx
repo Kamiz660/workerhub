@@ -116,7 +116,7 @@ export default function RootLayout({
         <LanguageProvider>
           <AuthProvider>
             <Header />
-            <main className="flex-1">{children}</main>
+            <main className="flex-1 pb-16 sm:pb-0">{children}</main>
             <Footer />
             <DeferredAddWorkerModal />
           </AuthProvider>

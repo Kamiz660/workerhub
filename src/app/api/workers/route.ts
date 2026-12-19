@@ -244,6 +244,41 @@ export async function POST(request: NextRequest) {
       ? parsed.services
       : [`General ${profession} Services`];
 
+  // Optional authenticated Service Provider ownership linking
+  let authenticatedWorkerUserId: string | null = null;
+  const authHeader = request.headers.get("authorization") || "";
+  if (authHeader.startsWith("Bearer ")) {
+    const token = authHeader.slice(7).trim();
+    if (token) {
+      const {
+        data: { user: authUser },
+      } = await supabaseAdmin.auth.getUser(token);
+      if (authUser) {
+        const { data: profile } = await supabaseAdmin
+          .from("profiles")
+          .select("account_type")
+          .eq("id", authUser.id)
+          .single();
+
+        if (profile?.account_type === "worker") {
+          const { data: existingOwned } = await supabaseAdmin
+            .from("workers")
+            .select("id")
+            .eq("user_id", authUser.id)
+            .limit(1);
+
+          if (existingOwned && existingOwned.length > 0) {
+            return NextResponse.json(
+              { error: "Your account already has a worker listing. Edit it from your profile." },
+              { status: 409 }
+            );
+          }
+          authenticatedWorkerUserId = authUser.id;
+        }
+      }
+    }
+  }
+
   // Explicit field allowlist (prevents mass assignment; ignores client id/status/verified/rating/counts)
   const insertPayload = {
     name: parsed.name,
@@ -264,6 +299,7 @@ export async function POST(request: NextRequest) {
     verified: false,
     available: true,
     status: "pending" as const,
+    ...(authenticatedWorkerUserId ? { user_id: authenticatedWorkerUserId } : {}),
   };
 
   const { data: inserted, error: insertError } = await supabaseAdmin

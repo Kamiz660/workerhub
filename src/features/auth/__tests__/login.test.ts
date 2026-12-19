@@ -89,6 +89,7 @@ describe("logIn", () => {
         email: "alice@example.com",
         name: "Alice",
         role: "user",
+        accountType: "customer",
       },
     });
 
@@ -150,6 +151,7 @@ describe("logIn", () => {
       id: "uuid-2",
       name: "Charlie",
       role: "user",
+      account_type: "customer",
     });
 
     expect(result).toEqual({
@@ -159,6 +161,7 @@ describe("logIn", () => {
         email: "charlie@example.com",
         name: "Charlie",
         role: "user",
+        accountType: "customer",
       },
     });
   });

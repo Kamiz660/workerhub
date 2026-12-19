@@ -1,16 +1,19 @@
 import { supabase } from "@/lib/supabase";
+import type { AccountType } from "@/lib/types";
 
 export interface UserProfile {
   id: string;
   email: string;
   name: string;
   role: "user";
+  accountType: AccountType;
 }
 
 type SignUpInput = {
   name: string;
   email: string;
   password: string;
+  accountType?: AccountType;
 };
 
 type SignUpSuccess = {
@@ -34,6 +37,10 @@ type SignUpResult = SignUpSuccess | SignUpConfirmationRequired | SignUpFailure;
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+function normalizeAccountType(raw: unknown): AccountType {
+  return raw === "worker" ? "worker" : "customer";
+}
+
 export async function signUp(input: SignUpInput): Promise<SignUpResult> {
   if (!EMAIL_REGEX.test(input.email)) {
     return { success: false, error: "Please enter a valid email address." };
@@ -43,12 +50,15 @@ export async function signUp(input: SignUpInput): Promise<SignUpResult> {
     return { success: false, error: "Password must be at least 8 characters." };
   }
 
+  const accountType = normalizeAccountType(input.accountType);
+
   const { data, error: authError } = await supabase.auth.signUp({
     email: input.email,
     password: input.password,
     options: {
       data: {
         name: input.name,
+        account_type: accountType,
       },
     },
   });
@@ -70,7 +80,9 @@ export async function signUp(input: SignUpInput): Promise<SignUpResult> {
       success: true,
       requiresConfirmation: true,
       message:
-        "Account created. Please check your email to confirm your account before logging in.",
+        accountType === "worker"
+          ? "Account created. Please check your email to confirm, then log in to finish listing your service."
+          : "Account created. Please check your email to confirm your account before logging in.",
     };
   }
 
@@ -78,6 +90,7 @@ export async function signUp(input: SignUpInput): Promise<SignUpResult> {
     id: user.id,
     name: input.name,
     role: "user",
+    account_type: accountType,
   });
 
   if (profileError && profileError.code !== "23505") {
@@ -96,6 +109,7 @@ export async function signUp(input: SignUpInput): Promise<SignUpResult> {
       email: user.email!,
       name: input.name,
       role: "user",
+      accountType,
     },
   };
 }
@@ -152,6 +166,9 @@ export async function logIn(input: LogInInput): Promise<LogInResult> {
         email: user.email!,
         name: profile.name,
         role: profile.role || "user",
+        accountType: normalizeAccountType(
+          profile.account_type ?? user.user_metadata?.account_type
+        ),
       },
     };
   }
@@ -163,12 +180,16 @@ export async function logIn(input: LogInInput): Promise<LogInResult> {
     };
   }
 
-  // Profile missing -> attempt backfill using user metadata name
+  // Profile missing -> attempt backfill using user metadata
   const nameFromMetadata = user.user_metadata?.name || "";
+  const accountTypeFromMetadata = normalizeAccountType(
+    user.user_metadata?.account_type
+  );
   const { error: insertError } = await supabase.from("profiles").insert({
     id: user.id,
     name: nameFromMetadata,
     role: "user",
+    account_type: accountTypeFromMetadata,
   });
 
   if (insertError) {
@@ -186,6 +207,7 @@ export async function logIn(input: LogInInput): Promise<LogInResult> {
       email: user.email!,
       name: nameFromMetadata,
       role: "user",
+      accountType: accountTypeFromMetadata,
     },
   };
 }
@@ -214,7 +236,44 @@ export async function getCurrentUser(): Promise<UserProfile | null> {
     email: user.email!,
     name: profile.name,
     role: profile.role || "user",
+    accountType: normalizeAccountType(
+      profile.account_type ?? user.user_metadata?.account_type
+    ),
   };
+}
+
+export async function getAccessToken(): Promise<string | null> {
+  if (typeof supabase.auth.getSession !== "function") {
+    return null;
+  }
+  const { data, error } = await supabase.auth.getSession();
+  if (error || !data.session) return null;
+  return data.session.access_token;
+}
+
+export async function sendPhoneOtp(
+  phoneE164: string
+): Promise<{ success: boolean; error?: string }> {
+  const { error } = await supabase.auth.updateUser({ phone: phoneE164 });
+  if (error) {
+    return { success: false, error: error.message };
+  }
+  return { success: true };
+}
+
+export async function verifyPhoneOtp(
+  phoneE164: string,
+  token: string
+): Promise<{ success: boolean; error?: string }> {
+  const { error } = await supabase.auth.verifyOtp({
+    phone: phoneE164,
+    token: token.trim(),
+    type: "phone_change",
+  });
+  if (error) {
+    return { success: false, error: error.message };
+  }
+  return { success: true };
 }
 
 export async function logOut(): Promise<{ success: boolean; error?: string }> {

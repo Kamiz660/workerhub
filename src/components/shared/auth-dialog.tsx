@@ -110,7 +110,7 @@ export function AuthDialog({
           setError(result.error);
         }
       } else {
-        const result = await signup(name, email, password);
+        const result = await signup(name, email, password, intent);
         if (result.success) {
           if (result.requiresConfirmation) {
             setConfirmationMessage(result.message);

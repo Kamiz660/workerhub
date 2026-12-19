@@ -10,8 +10,13 @@ vi.mock("@/features/auth/auth-service", () => ({
   logOut: vi.fn(),
 }));
 
+vi.mock("@/lib/workers-api", () => ({
+  getMyWorkerListing: vi.fn().mockResolvedValue(null),
+}));
+
 import { AuthProvider, useAuth } from "@/context/auth-context";
 import { getCurrentUser, logIn, signUp, logOut } from "@/features/auth/auth-service";
+import { EVENTS } from "@/lib/constants";
 
 function TestConsumer() {
   const { user, loading, login, signup, logout } = useAuth();
@@ -59,6 +64,7 @@ describe("AuthContext", () => {
       email: "alice@example.com",
       name: "Alice",
       role: "user",
+      accountType: "customer",
     });
 
     render(
@@ -92,7 +98,13 @@ describe("AuthContext", () => {
     vi.mocked(getCurrentUser).mockResolvedValue(null);
     vi.mocked(logIn).mockResolvedValue({
       success: true,
-      user: { id: "uuid-1", email: "alice@example.com", name: "Alice", role: "user" },
+      user: {
+        id: "uuid-1",
+        email: "alice@example.com",
+        name: "Alice",
+        role: "user",
+        accountType: "customer",
+      },
     });
 
     render(
@@ -118,6 +130,7 @@ describe("AuthContext", () => {
       email: "alice@example.com",
       name: "Alice",
       role: "user",
+      accountType: "customer",
     });
     vi.mocked(logOut).mockResolvedValue({ success: true });
 
@@ -167,7 +180,13 @@ describe("AuthContext", () => {
     vi.mocked(getCurrentUser).mockResolvedValue(null);
     vi.mocked(signUp).mockResolvedValue({
       success: true,
-      user: { id: "uuid-2", email: "bob@example.com", name: "Bob", role: "user" },
+      user: {
+        id: "uuid-2",
+        email: "bob@example.com",
+        name: "Bob",
+        role: "user",
+        accountType: "customer",
+      },
     });
 
     render(
@@ -185,5 +204,44 @@ describe("AuthContext", () => {
     });
 
     expect(screen.getByTestId("user-info")).toHaveTextContent("Bob (bob@example.com)");
+  });
+
+  it("auto-opens List Yourself modal when signing up as a worker without a listing", async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(null);
+    vi.mocked(signUp).mockResolvedValue({
+      success: true,
+      user: {
+        id: "uuid-3",
+        email: "pro@example.com",
+        name: "Pro",
+        role: "user",
+        accountType: "worker",
+      },
+    });
+
+    const eventSpy = vi.fn();
+    window.addEventListener(EVENTS.OPEN_ADD_WORKER_MODAL, eventSpy);
+
+    function WorkerSignupConsumer() {
+      const { signup } = useAuth();
+      return (
+        <button onClick={() => signup("Pro", "pro@example.com", "securepass", "worker")}>
+          Worker Signup
+        </button>
+      );
+    }
+
+    render(
+      <AuthProvider>
+        <WorkerSignupConsumer />
+      </AuthProvider>
+    );
+
+    await act(async () => {
+      screen.getByText("Worker Signup").click();
+    });
+
+    expect(eventSpy).toHaveBeenCalledTimes(1);
+    window.removeEventListener(EVENTS.OPEN_ADD_WORKER_MODAL, eventSpy);
   });
 });

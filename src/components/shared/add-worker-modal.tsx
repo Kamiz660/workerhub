@@ -40,7 +40,9 @@ import {
 } from "@/lib/workers-api";
 import { savePendingSubmission } from "@/lib/pending-submissions";
 import type { WorkerCategory, Worker } from "@/lib/types";
+import Link from "next/link";
 import { useLanguage } from "@/context/language-context";
+import { useOptionalAuth } from "@/context/auth-context";
 import { AuthDialog } from "@/components/shared/auth-dialog";
 
 const CATEGORIES: { value: WorkerCategory; icon: LucideIcon }[] = [
@@ -75,6 +77,8 @@ function trackFunnelEvent(event: string, meta?: Record<string, unknown>) {
 
 export function AddWorkerModal({ initialOpen = false }: { initialOpen?: boolean }) {
   const { t, language } = useLanguage();
+  const auth = useOptionalAuth();
+  const authUser = auth?.user;
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState<number>(1);
   const [submitting, setSubmitting] = useState(false);
@@ -116,6 +120,10 @@ export function AddWorkerModal({ initialOpen = false }: { initialOpen?: boolean 
   const openModalWithDraftCheck = useCallback(() => {
     openedAtRef.current = Date.now();
     setOpen(true);
+    if (authUser) {
+      setName((prev) => prev || authUser.name || "");
+      setEmail((prev) => prev || authUser.email || "");
+    }
     try {
       const savedDraft = localStorage.getItem(DRAFT_KEY);
       if (savedDraft) {
@@ -131,7 +139,7 @@ export function AddWorkerModal({ initialOpen = false }: { initialOpen?: boolean 
     } catch {
       trackFunnelEvent("listing_started", { source: "modal_trigger" });
     }
-  }, []);
+  }, [authUser]);
 
   // Listen for the semantic open event and handle deferred initial open
   useEffect(() => {
@@ -484,26 +492,54 @@ export function AddWorkerModal({ initialOpen = false }: { initialOpen?: boolean 
               </div>
             </div>
 
-            {/* Sunk-cost Account Upsell */}
-            <div className="bg-primary/5 border border-primary/15 rounded-2xl p-4 text-left my-4">
-              <h5 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                <ShieldCheck className="h-4 w-4 text-primary" />
-                Want to manage or edit your profile later?
-              </h5>
-              <p className="text-[11px] text-slate-600 mt-1">
-                Create a free account to update your rates, phone number, and services anytime.
-              </p>
-              <Button
-                type="button"
-                onClick={() => {
-                  trackFunnelEvent("account_created_post_submit");
-                  setOpenAuthUpsell(true);
+            {/* Sunk-cost Account Upsell or Account Link */}
+            {auth?.user ? (
+              <div className="bg-primary/5 border border-primary/15 rounded-2xl p-4 text-left my-4">
+                <h5 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                  <ShieldCheck className="h-4 w-4 text-primary" />
+                  Linked to your Service Provider account
+                </h5>
+                <p className="text-[11px] text-slate-600 mt-1">
+                  You can add certifications, past work highlights, and hourly rates anytime from your account.
+                </p>
+                <div className="mt-2.5 flex flex-wrap gap-2">
+                  <Link
+                    href="/account"
+                    onClick={() => handleOpenChange(false)}
+                    className="inline-flex items-center justify-center rounded-xl bg-primary text-white text-xs font-semibold h-8 px-3 hover:bg-primary/90"
+                  >
+                    Open My Account
+                  </Link>
+                  <Link
+                    href="/jobs"
+                    onClick={() => handleOpenChange(false)}
+                    className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-semibold h-8 px-3 hover:bg-slate-50"
+                  >
+                    Browse Customer Jobs
+                  </Link>
+                </div>
+              </div>
+            ) : (
+              <div className="bg-primary/5 border border-primary/15 rounded-2xl p-4 text-left my-4">
+                <h5 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                  <ShieldCheck className="h-4 w-4 text-primary" />
+                  Want to manage or edit your profile later?
+                </h5>
+                <p className="text-[11px] text-slate-600 mt-1">
+                  Create a free account to update your rates, phone number, and services anytime.
+                </p>
+                <Button
+                  type="button"
+                  onClick={() => {
+                    trackFunnelEvent("account_created_post_submit");
+                    setOpenAuthUpsell(true);
                 }}
                 className="w-full bg-primary hover:bg-primary/90 text-white rounded-xl py-2.5 text-xs font-bold mt-3 border-0 cursor-pointer"
               >
                 Create Free Account
               </Button>
             </div>
+            )}
 
             <Button
               type="button"
